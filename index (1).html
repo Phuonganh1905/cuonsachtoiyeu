@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DIGITAL LIBRARY – Thư Viện Tri Thức Số</title>
+  <meta name="description" content="Thư viện sách trực tuyến mã nguồn mở, kết nối Open Library, Project Gutenberg, Google Books và Internet Archive." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              50: '#eef4fb',
+              100: '#d7e6f5',
+              200: '#b3d0ec',
+              500: '#2563a8',
+              600: '#1c4f8a',
+              700: '#163d6b',
+              800: '#102e52',
+              900: '#0b203a',
+              950: '#061527',
+            },
+            gold: {
+              300: '#fcd34d',
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            serif: ['Georgia', 'Cambria', 'Times New Roman', 'serif'],
+          }
+        }
+      }
+    };
+    if (localStorage.getItem('dl_theme') === 'dark' ||
+       (!localStorage.getItem('dl_theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark');
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js"></script>
+  <style>
+    html { scroll-behavior: smooth; }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    mark.reader-hit {
+      background-color: #fde047;
+      color: #0b203a;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+    .fade-in { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .reader-sepia { background-color: #f6eedc; color: #3d2e1e; }
+    .reader-sepia .reader-chrome { background-color: #ede1c6; border-color: #d6c5a3; color: #3d2e1e; }
+    .book-card-img { aspect-ratio: 2 / 3; object-fit: cover; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-navy-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- HEADER / NAVBAR -->
+  <header class="sticky top-0 z-40 bg-white/95 dark:bg-navy-900/95 backdrop-blur border-b border-slate-200 dark:border-navy-700 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Logo -->
+        <button id="logo-btn" class="flex items-center gap-2.5 text-left shrink-0 focus:outline-none group" aria-label="Về trang chủ">
+          <div class="w-10 h-10 rounded-xl bg-navy-800 dark:bg-navy-700 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+            <svg viewBox="0 0 36 36" class="w-6 h-6" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M5 9.5C5 8.12 6.12 7 7.5 7H14C16.21 7 18 8.79 18 11V28C18 26.34 16.66 25 15 25H7.5C6.12 25 5 23.88 5 22.5V9.5Z" fill="#e0f0ff"/>
+              <path d="M31 9.5C31 8.12 29.88 7 28.5 7H22C19.79 7 18 8.79 18 11V28C18 26.34 19.34 25 21 25H28.5C29.88 25 31 23.88 31 22.5V9.5Z" fill="#93c5fd"/>
+              <circle cx="18" cy="6" r="2.5" fill="#fbbf24"/>
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <span class="block font-bold text-base sm:text-lg tracking-tight text-navy-900 dark:text-white">DIGITAL <span class="text-gold-500">LIBRARY</span></span>
+            <span class="hidden sm:block text-[11px] font-medium text-slate-500 dark:text-slate-300">Thư Viện Tri Thức Số</span>
+          </div>
+        </button>
+
+        <!-- Global Search (Desktop) -->
+        <form id="header-search-form" class="hidden md:flex flex-1 max-w-md mx-2 relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="header-search-input" type="search" placeholder="Tìm tên sách, tác giả, thể loại, ISBN..." class="w-full pl-9 pr-4 py-2 text-sm rounded-full bg-slate-100 dark:bg-navy-800 border border-slate-200 dark:border-navy-700 focus:outline-none focus:ring-2 focus:ring-navy-500 dark:focus:ring-gold-400 transition" />
+        </form>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden lg:flex items-center gap-1" aria-label="Điều hướng chính">
+          <button data-nav="home" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 transition"><i data-lucide="home" class="w-4 h-4"></i> Trang chủ</button>
+          <button data-nav="explore" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 transition"><i data-lucide="compass" class="w-4 h-4"></i> Khám phá</button>
+          <button data-nav="harvest" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 transition"><i data-lucide="globe" class="w-4 h-4"></i> Nguồn mở</button>
+          <button data-nav="favorites" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 transition relative">
+            <i data-lucide="heart" class="w-4 h-4"></i> Tủ sách
+            <span id="fav-badge" class="hidden ml-0.5 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-gold-500 text-navy-950">0</span>
+          </button>
+          <button data-nav="admin" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 transition"><i data-lucide="settings" class="w-4 h-4"></i> Quản trị</button>
+        </nav>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-1.5">
+          <label class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-navy-50 text-navy-800 hover:bg-navy-100 dark:bg-navy-800 dark:text-slate-200 dark:hover:bg-navy-700 cursor-pointer transition border border-navy-100 dark:border-navy-700" title="Mở file EPUB, PDF, HTML hoặc TXT từ máy tính">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span class="hidden xl:inline">Mở file</span>
+            <input id="local-file-input" type="file" accept=".txt,.html,.htm,.pdf,.epub" class="hidden" />
+          </label>
+          <button id="theme-toggle" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-700 dark:text-gold-400 transition" aria-label="Chuyển chế độ sáng/tối" title="Chuyển chế độ sáng/tối">
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+          <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 transition" aria-label="Mở menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Menu -->
+      <div id="mobile-menu" class="hidden lg:hidden pb-4 pt-2 border-t border-slate-200 dark:border-navy-700 space-y-2 fade-in">
+        <form id="mobile-search-form" class="relative mb-2">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="mobile-search-input" type="search" placeholder="Tìm tên sách, tác giả, ISBN..." class="w-full pl-9 pr-4 py-2 text-sm rounded-lg bg-slate-100 dark:bg-navy-800 border border-slate-200 dark:border-navy-700 focus:outline-none focus:ring-2 focus:ring-navy-500" />
+        </form>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+          <button data-nav="home" class="px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 bg-slate-100 dark:bg-navy-800"><i data-lucide="home" class="w-4 h-4"></i> Trang chủ</button>
+          <button data-nav="explore" class="px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 bg-slate-100 dark:bg-navy-800"><i data-lucide="compass" class="w-4 h-4"></i> Khám phá</button>
+          <button data-nav="harvest" class="px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 bg-slate-100 dark:bg-navy-800"><i data-lucide="globe" class="w-4 h-4"></i> Nguồn mở</button>
+          <button data-nav="favorites" class="px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 bg-slate-100 dark:bg-navy-800"><i data-lucide="heart" class="w-4 h-4"></i> Tủ sách</button>
+          <button data-nav="admin" class="px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-2 bg-slate-100 dark:bg-navy-800"><i data-lucide="settings" class="w-4 h-4"></i> Quản trị</button>
+        </div>
+        <label class="flex sm:hidden items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium bg-navy-50 text-navy-800 dark:bg-navy-800 dark:text-slate-200 cursor-pointer border border-navy-100 dark:border-navy-700">
+          <i data-lucide="upload" class="w-4 h-4"></i> Mở file cục bộ (.epub, .pdf, .html, .txt)
+          <input id="local-file-input-mobile" type="file" accept=".txt,.html,.htm,.pdf,.epub" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[80] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- MAIN CONTENT -->
+  <main id="app-main" class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6"></main>
+
+  <!-- FOOTER -->
+  <footer class="mt-12 bg-navy-900 text-slate-300 border-t border-navy-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+      <div>
+        <span class="font-bold text-white text-base tracking-tight block mb-2">DIGITAL <span class="text-gold-400">LIBRARY</span></span>
+        <p class="text-slate-400 leading-relaxed text-xs">
+          Thư viện tri thức số chạy trực tiếp trên trình duyệt (static-first), hỗ trợ đọc EPUB/PDF/HTML/TXT cục bộ, nhúng trình đọc Internet Archive và lưu trữ cá nhân bằng <code class="text-gold-300">localStorage</code>.
+        </p>
+      </div>
+      <div>
+        <h3 class="text-white font-semibold mb-2 text-sm">Nguồn dữ liệu mở liên kết</h3>
+        <ul class="space-y-1 text-xs text-slate-400">
+          <li><a href="https://openlibrary.org" target="_blank" rel="noopener noreferrer" class="hover:text-gold-400 transition">Open Library (Internet Archive)</a></li>
+          <li><a href="https://www.gutenberg.org" target="_blank" rel="noopener noreferrer" class="hover:text-gold-400 transition">Project Gutenberg (Public Domain)</a></li>
+          <li><a href="https://books.google.com" target="_blank" rel="noopener noreferrer" class="hover:text-gold-400 transition">Google Books API (xem trước theo điều khoản)</a></li>
+          <li><a href="https://archive.org" target="_blank" rel="noopener noreferrer" class="hover:text-gold-400 transition">Internet Archive (tài liệu công cộng/được phép)</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="text-white font-semibold mb-2 text-sm">Minh bạch & Bản quyền</h3>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Hệ thống không lưu trữ hay phân phối toàn văn sách còn bản quyền. Nếu nguồn chỉ cấp mô tả hoặc xem trước, giao diện sẽ điều hướng tới trang chính thức của nguồn cung cấp.
+        </p>
+      </div>
+    </div>
+    <div class="border-t border-navy-800 py-3 text-center text-[11px] text-slate-400">
+      © 2026 DIGITAL LIBRARY – Thư Viện Tri Thức Số • Tương thích GitHub Pages & GitHub Actions.
+    </div>
+  </footer>
+
+  <!-- ONLINE READER MODAL -->
+  <div id="reader-modal" class="hidden fixed inset-0 z-50 flex flex-col bg-white dark:bg-navy-950 text-slate-800 dark:text-slate-100" role="dialog" aria-modal="true" aria-label="Trình đọc sách trực tuyến">
+    <div class="reader-chrome flex items-center justify-between gap-2 px-3 sm:px-5 py-2.5 border-b border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-900 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="reader-close-btn" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-navy-800 transition shrink-0" title="Đóng trình đọc"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button id="reader-toc-toggle" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-navy-800 transition shrink-0" title="Bật/tắt mục lục & thông tin"><i data-lucide="list" class="w-5 h-5"></i></button>
+        <div class="min-w-0">
+          <h2 id="reader-book-title" class="font-semibold text-sm sm:text-base truncate">Tên sách</h2>
+          <p id="reader-book-author" class="text-xs opacity-75 truncate">Tác giả</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+        <div class="hidden sm:flex items-center relative">
+          <input id="reader-search-input" type="search" placeholder="Tìm trong bài..." class="w-32 md:w-44 pl-2.5 pr-7 py-1 text-xs rounded-lg border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-800 focus:outline-none focus:ring-2 focus:ring-navy-500 text-slate-800 dark:text-slate-100" />
+          <span id="reader-search-count" class="text-[10px] absolute right-2 opacity-70 pointer-events-none"></span>
+        </div>
+        <div class="flex items-center border border-slate-300 dark:border-navy-600 rounded-lg overflow-hidden">
+          <button id="reader-font-dec" class="px-2 py-1 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-navy-700" title="Giảm cỡ chữ">A-</button>
+          <span id="reader-font-label" class="px-1.5 text-[11px] opacity-75 hidden sm:inline">17px</span>
+          <button id="reader-font-inc" class="px-2 py-1 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-navy-700" title="Tăng cỡ chữ">A+</button>
+        </div>
+        <div class="flex items-center gap-0.5 border border-slate-300 dark:border-navy-600 rounded-lg p-0.5">
+          <button data-rtheme="light" class="rtheme-btn w-6 h-6 rounded text-[10px] font-bold bg-white text-slate-800 border border-slate-300" title="Sáng">S</button>
+          <button data-rtheme="sepia" class="rtheme-btn w-6 h-6 rounded text-[10px] font-bold bg-[#f6eedc] text-[#3d2e1e] border border-[#d6c5a3]" title="Giấy ấm">G</button>
+          <button data-rtheme="dark" class="rtheme-btn w-6 h-6 rounded text-[10px] font-bold bg-navy-900 text-white border border-navy-600" title="Tối">T</button>
+        </div>
+        <button id="reader-bookmark-btn" class="p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-navy-800 transition" title="Đánh dấu trang đang đọc"><i data-lucide="bookmark" class="w-4 h-4"></i></button>
+        <button id="reader-download-btn" class="hidden p-2 rounded-lg bg-navy-800 text-white hover:bg-navy-700 transition" title="Tải xuống bản mở được phép"><i data-lucide="download" class="w-4 h-4"></i></button>
+      </div>
+    </div>
+
+    <div class="flex-1 flex min-h-0 overflow-hidden relative">
+      <aside id="reader-sidebar" class="reader-chrome w-72 max-w-[85vw] shrink-0 border-r border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-900 flex flex-col overflow-hidden absolute md:static inset-y-0 left-0 z-20 transition-transform -translate-x-full md:translate-x-0">
+        <div class="flex border-b border-slate-200 dark:border-navy-700 text-xs font-semibold">
+          <button id="rtab-toc" class="flex-1 py-2.5 border-b-2 border-gold-500 text-navy-900 dark:text-gold-400">Mục lục</button>
+          <button id="rtab-info" class="flex-1 py-2.5 border-b-2 border-transparent opacity-70 hover:opacity-100">Thông tin</button>
+        </div>
+        <div id="reader-sidebar-content" class="flex-1 overflow-y-auto p-4 text-sm space-y-2"></div>
+      </aside>
+
+      <div id="reader-scroll-container" class="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
+        <div class="sm:hidden mb-4">
+          <input id="reader-search-input-mobile" type="search" placeholder="Tìm kiếm trong nội dung..." class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-800 text-slate-800 dark:text-slate-100" />
+        </div>
+        <article id="reader-content" class="max-w-3xl mx-auto leading-relaxed space-y-5 font-serif"></article>
+      </div>
+    </div>
+
+    <div class="reader-chrome flex items-center justify-between gap-2 px-4 py-2 border-t border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-900 text-xs shrink-0">
+      <button id="reader-prev-btn" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-navy-600 hover:bg-slate-200 dark:hover:bg-navy-800 flex items-center gap-1 disabled:opacity-40">
+        <i data-lucide="chevron-left" class="w-4 h-4"></i> Phần trước
+      </button>
+      <div class="flex items-center gap-3 text-center">
+        <span id="reader-progress-text" class="opacity-80">Phần 1 / 1</span>
+        <span class="hidden sm:inline text-emerald-600 dark:text-emerald-400">• Tự lưu vị trí</span>
+      </div>
+      <button id="reader-next-btn" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-navy-600 hover:bg-slate-200 dark:hover:bg-navy-800 flex items-center gap-1 disabled:opacity-40">
+        Phần tiếp <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- BOOK ADD/EDIT MODAL (Admin) -->
+  <div id="book-form-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden fade-in">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-navy-700">
+        <h3 id="book-form-title" class="font-bold text-base text-navy-900 dark:text-white">Thêm sách mới</h3>
+        <button id="book-form-close" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-navy-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="book-form" class="overflow-y-auto p-5 space-y-4 text-sm">
+        <input type="hidden" id="bf-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold mb-1">Tên sách *</label>
+            <input id="bf-title" required class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-800" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Tác giả *</label>
+            <input id="bf-author" required class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-800" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Danh mục *</label>
+            <select id="bf-category" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-800"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Năm xuất bản</label>
+            <input id="bf-year" type="number" min="0" max="2100" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-800" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Nhà xuất bản</label>
+            <input id="bf-publisher" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-800" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Mã ISBN</label>
+            <input id="bf-isbn" placeholder="VD: 9780140449136" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-800" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Mã Internet Archive (nếu là sách công cộng)</label>
+            <input id="bf-archive-id" placeholder="VD: originofspecies00darw" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-800" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Ngôn ngữ</label>
+            <select id="bf-language" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-800">
+              <option value="vi">Tiếng Việt</option>
+              <option value="en">Tiếng Anh</option>
+              <option value="fr">Tiếng Pháp</option>
+              <option value="other">Khác</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Quyền truy cập</label>
+            <select id="bf-access" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-800">
+              <option value="metadata">Chỉ mô tả & liên kết nguồn</option>
+              <option value="preview">Xem trước (Preview)</option>
+              <option value="public_domain">Phạm vi công cộng / Giấy phép mở</option>
+              <option value="open_note">Tài liệu / ghi chú biên soạn mở</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">URL ảnh bìa (tùy chọn)</label>
+            <input id="bf-cover" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-800" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Đường dẫn nguồn chính thức</label>
+            <input id="bf-url" type="url" placeholder="https://openlibrary.org/..." class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-800" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold mb-1">Mô tả ngắn</label>
+            <textarea id="bf-desc" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-800"></textarea>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold mb-1">Nội dung mở để đọc trực tuyến (phân tách phần bằng dòng trống <code>---</code>)</label>
+            <textarea id="bf-content" rows="4" placeholder="Chỉ nhập nội dung bạn sở hữu hoặc thuộc giấy phép mở..." class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-800 font-mono text-xs"></textarea>
+          </div>
+          <div class="sm:col-span-2 flex flex-wrap gap-4 text-xs">
+            <label class="flex items-center gap-2 cursor-pointer"><input id="bf-featured" type="checkbox" class="rounded border-slate-300" /> Sách nổi bật</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input id="bf-download" type="checkbox" class="rounded border-slate-300" /> Cho phép tải xuống (chỉ khi có bản quyền mở)</label>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-navy-700">
+          <button type="button" id="book-form-cancel" class="px-4 py-2 rounded-lg border border-slate-300 dark:border-navy-600 hover:bg-slate-100 dark:hover:bg-navy-800">Hủy</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-navy-800 text-white hover:bg-navy-700 font-medium">Lưu sách</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- APPLICATION SCRIPT -->
+  <script>
+  (() => {
+    'use strict';
+
+    const STORAGE_KEYS = {
+      books: 'dl_books_v1',
+      categories: 'dl_categories_v1',
+      sources: 'dl_sources_v1',
+      favorites: 'dl_favorites_v1',
+      history: 'dl_history_v1',
+      reading: 'dl_reading_state_v1',
+      theme: 'dl_theme',
+      readerPrefs: 'dl_reader_prefs_v1'
+    };
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'van-hoc-vn', name: 'Văn học Việt Nam', color: '#1d4ed8', icon: 'feather', keywords: ['vietnam', 'vietnamese', 'van hoc viet nam', 'tho ca', 'truyen kieu', 'nam cao', 'ngo tat to', 'vu trong phung'] },
+      { id: 'van-hoc-nn', name: 'Văn học nước ngoài', color: '#0369a1', icon: 'globe', keywords: ['world literature', 'classics', 'english literature', 'french literature', 'russian', 'japanese literature', 'translated', 'classic'] },
+      { id: 'tieu-thuyet', name: 'Tiểu thuyết và truyện ngắn', color: '#1e40af', icon: 'book-open', keywords: ['novel', 'fiction', 'short stories', 'romance', 'drama', 'adventure', 'mystery', 'fantasy', 'tieu thuyet', 'truyen ngan'] },
+      { id: 'lich-su', name: 'Lịch sử và văn hóa', color: '#92400e', icon: 'landmark', keywords: ['history', 'culture', 'civilization', 'biography', 'heritage', 'war', 'ancient', 'lich su', 'van hoa', 'dia ly'] },
+      { id: 'chinh-tri', name: 'Chính trị và pháp luật', color: '#334155', icon: 'scale', keywords: ['politics', 'law', 'government', 'constitution', 'policy', 'rights', 'diplomacy', 'chinh tri', 'phap luat'] },
+      { id: 'khoa-hoc', name: 'Khoa học và công nghệ', color: '#0f766e', icon: 'atom', keywords: ['science', 'physics', 'biology', 'chemistry', 'astronomy', 'mathematics', 'engineering', 'space', 'khoa hoc', 'vat ly'] },
+      { id: 'cntt-ai', name: 'Công nghệ thông tin và trí tuệ nhân tạo', color: '#2563eb', icon: 'cpu', keywords: ['computer', 'programming', 'software', 'artificial intelligence', 'machine learning', 'algorithm', 'data', 'python', 'javascript', 'ai', 'cong nghe thong tin', 'web'] },
+      { id: 'kinh-te', name: 'Kinh tế và quản trị', color: '#b45309', icon: 'trending-up', keywords: ['economics', 'business', 'management', 'finance', 'marketing', 'leadership', 'startup', 'accounting', 'kinh te', 'quan tri'] },
+      { id: 'tam-ly', name: 'Tâm lý học và kỹ năng sống', color: '#6d28d9', icon: 'brain', keywords: ['psychology', 'self-help', 'habits', 'mindfulness', 'communication', 'productivity', 'personal growth', 'tam ly', 'ky nang'] },
+      { id: 'giao-duc', name: 'Giáo dục và nghiên cứu khoa học', color: '#047857', icon: 'graduation-cap', keywords: ['education', 'research', 'pedagogy', 'teaching', 'learning', 'methodology', 'university', 'giao duc', 'nghien cuu'] },
+      { id: 'triet-hoc', name: 'Triết học và tư tưởng', color: '#4338ca', icon: 'compass', keywords: ['philosophy', 'ethics', 'logic', 'metaphysics', 'stoicism', 'thought', 'triet hoc', 'tu tuong'] },
+      { id: 'ngoai-ngu', name: 'Ngoại ngữ và từ điển', color: '#0e7490', icon: 'languages', keywords: ['dictionary', 'language', 'grammar', 'english', 'french', 'japanese', 'chinese', 'translation', 'vocabulary', 'ngoai ngu', 'tu dien'] },
+      { id: 'thieu-nhi', name: 'Sách thiếu nhi', color: '#d97706', icon: 'sparkles', keywords: ['children', 'juvenile', 'kids', 'fairy tales', 'fable', 'young adult', 'picture book', 'thieu nhi', 'co tich'] },
+      { id: 'chuyen-khao', name: 'Sách chuyên khảo và tài liệu học thuật', color: '#163d6b', icon: 'file-text', keywords: ['monograph', 'academic', 'thesis', 'handbook', 'textbook', 'reference', 'journal', 'survey', 'chuyen khao', 'hoc thuat'] },
+      { id: 'da-phuong-tien', name: 'Sách nói và tài liệu đa phương tiện', color: '#475569', icon: 'headphones', keywords: ['audiobook', 'audio', 'multimedia', 'music', 'video', 'podcast', 'speech', 'sach noi', 'am thanh'] }
+    ];
+
+    const DEFAULT_SOURCES = [
+      { id: 'openlibrary', name: 'Open Library', url: 'https://openlibrary.org', enabled: true, desc: 'Thư viện danh mục mở thuộc Internet Archive, API công khai không cần khóa.', lastSync: null },
+      { id: 'gutendex', name: 'Project Gutenberg (Gutendex)', url: 'https://www.gutenberg.org', enabled: true, desc: 'Kho tác phẩm phạm vi công cộng (Public Domain) qua API JSON Gutendex.', lastSync: null },
+      { id: 'googlebooks', name: 'Google Books', url: 'https://books.google.com', enabled: true, desc: 'Truy vấn siêu dữ liệu & liên kết xem trước theo điều khoản Google Books.', lastSync: null },
+      { id: 'archive', name: 'Internet Archive', url: 'https://archive.org', enabled: true, desc: 'Tài liệu công cộng, học thuật và đa phương tiện (hỗ trợ nhúng trình đọc).', lastSync: null }
+    ];
+
+    const SAMPLE_BOOKS = [
+      {
+        id: 'manual-guide-01',
+        title: 'Sổ Tay Sử Dụng Digital Library – Phiên Bản Tĩnh',
+        author: 'Ban Biên Tập Digital Library',
+        year: 2026,
+        publisher: 'Digital Library Project',
+        isbn: '',
+        archiveId: '',
+        categoryId: 'giao-duc',
+        language: 'vi',
+        source: 'manual',
+        sourceId: 'guide-2026',
+        accessLevel: 'open_note',
+        allowDownload: true,
+        featured: true,
+        views: 420,
+        coverUrl: '',
+        officialUrl: 'https://openlibrary.org',
+        description: 'Tài liệu hướng dẫn gốc giới thiệu cách tìm kiếm sách, nhúng trình đọc Internet Archive, mở file EPUB/PDF/HTML/TXT cục bộ và xuất JSON.',
+        chapters: [
+          {
+            title: '1. Kiến trúc dữ liệu tĩnh và quyền riêng tư',
+            paragraphs: [
+              'Ứng dụng DIGITAL LIBRARY hoạt động hoàn toàn trên trình duyệt người dùng mà không yêu cầu máy chủ backend riêng. Toàn bộ tủ sách yêu thích, lịch sử đọc, vị trí đang đọc, danh mục mở rộng và chỉnh sửa quản trị được lưu trữ trong bộ nhớ cục bộ (localStorage) trên thiết bị của bạn.',
+              'Bạn có thể mở file .epub, .pdf, .html hoặc .txt có sẵn trên máy tính bằng nút Mở file trên thanh công cụ — toàn bộ tệp được giải nén cục bộ, không tải lên máy chủ.'
+            ]
+          },
+          {
+            title: '2. Đọc trực tiếp tài liệu công cộng',
+            paragraphs: [
+              'Đối với các sách thuộc phạm vi công cộng từ Open Library và Internet Archive có mã định danh công cộng (archiveId), trình đọc sẽ nhúng trực tiếp khung iframe của Internet Archive ngay trong ứng dụng để bạn lật trang đọc luôn.',
+              'Bạn cũng có thể bấm nút "Xem ghi chú tóm tắt" để chuyển về giao diện đọc văn bản và bật lại khung nhúng bất cứ lúc nào.'
+            ]
+          }
+        ],
+        addedAt: '2026-12-01T08:00:00Z'
+      },
+      {
+        id: 'sample-ol-vn-01',
+        title: 'Truyện Kiều (Hồ sơ tham khảo tác phẩm cổ điển)',
+        author: 'Nguyễn Du',
+        year: 1820,
+        publisher: 'Phạm vi công cộng (Public Domain)',
+        isbn: '',
+        archiveId: '',
+        categoryId: 'van-hoc-vn',
+        language: 'vi',
+        source: 'sample',
+        sourceId: 'truyen-kieu-nd',
+        accessLevel: 'public_domain',
+        allowDownload: false,
+        featured: true,
+        views: 890,
+        coverUrl: '',
+        officialUrl: 'https://openlibrary.org/search?q=Truyen+Kieu+Nguyen+Du',
+        description: 'Ghi chú giới thiệu gốc về kiệt tác thơ lục bát thế kỷ XIX của đại thi hào Nguyễn Du, cùng liên kết tra cứu các ấn bản mở.',
+        chapters: [
+          {
+            title: 'Tổng quan tác phẩm',
+            paragraphs: [
+              'Đây là hồ sơ tham khảo và tóm tắt biên soạn gốc phục vụ học tập. Truyện Kiều là truyện thơ Nôm nổi tiếng viết theo thể lục bát, đánh dấu đỉnh cao về ngôn ngữ nghệ thuật và chiều sâu nhân đạo trong văn học trung đại Việt Nam.',
+              'Để đọc toàn văn ấn bản công cộng đã được số hóa và kiểm chứng, bạn hãy nhấn liên kết tới trang tra cứu chính thức của Open Library hoặc các kho thư viện số quốc gia ở mục Thông tin.'
+            ]
+          }
+        ],
+        addedAt: '2026-11-28T09:00:00Z'
+      },
+      {
+        id: 'sample-pd-02',
+        title: 'Pride and Prejudice (Hướng dẫn đọc tác phẩm kinh điển)',
+        author: 'Jane Austen',
+        year: 1813,
+        publisher: 'Public Domain Reference',
+        isbn: '9780141439518',
+        archiveId: '',
+        categoryId: 'van-hoc-nn',
+        language: 'en',
+        source: 'sample',
+        sourceId: 'gutenberg-1342',
+        accessLevel: 'public_domain',
+        allowDownload: false,
+        featured: true,
+        views: 615,
+        coverUrl: '',
+        officialUrl: 'https://www.gutenberg.org/ebooks/search/?query=Pride+and+Prejudice',
+        description: 'Tóm tắt bối cảnh xã hội Anh đầu thế kỷ XIX và các chủ đề chính của tiểu thuyết kinh điển Jane Austen (thuộc phạm vi công cộng).',
+        chapters: [
+          {
+            title: 'Bối cảnh sáng tác',
+            paragraphs: [
+              'Ra đời đầu thế kỷ XIX tại nước Anh, tiểu thuyết khắc họa sinh động bức tranh sinh hoạt của tầng lớp trung lưu nông thôn thông qua giọng văn châm biếm nhẹ nhàng và quan sát tâm lý sắc sảo.',
+              'Bạn có thể vào tab Nguồn mở, tìm trên Internet Archive để mở khung đọc trực tiếp các bản quét công cộng của tác phẩm này.'
+            ]
+          }
+        ],
+        addedAt: '2026-11-25T10:00:00Z'
+      },
+      {
+        id: 'sample-pd-03',
+        title: 'Meditations – Suy Ngẫm (Ghi chú đọc Triết học Khắc kỷ)',
+        author: 'Marcus Aurelius',
+        year: 180,
+        publisher: 'Public Domain Reference',
+        isbn: '9780140449334',
+        archiveId: '',
+        categoryId: 'triet-hoc',
+        language: 'en',
+        source: 'sample',
+        sourceId: 'meditations-ma',
+        accessLevel: 'public_domain',
+        allowDownload: false,
+        featured: true,
+        views: 540,
+        coverUrl: '',
+        officialUrl: 'https://www.gutenberg.org/ebooks/search/?query=Meditations+Marcus+Aurelius',
+        description: 'Hồ sơ nhập môn và ghi chú gốc về tuyển tập nhật ký triết học Khắc kỷ xoay quanh sự điềm tĩnh, trách nhiệm và tự rèn luyện.',
+        chapters: [
+          {
+            title: 'Tinh thần cốt lõi của nhật ký',
+            paragraphs: [
+              'Không phải giáo trình viết cho công chúng, đây là những ghi chép cá nhân giúp tác giả nhắc nhở bản thân về sự chừng mực, công bằng và khả năng phân biệt điều nằm trong tầm kiểm soát của chính mình.'
+            ]
+          }
+        ],
+        addedAt: '2026-11-22T14:00:00Z'
+      },
+      {
+        id: 'sample-sci-04',
+        title: 'On the Origin of Species (Hồ sơ khoa học tự nhiên)',
+        author: 'Charles Darwin',
+        year: 1859,
+        publisher: 'Public Domain Reference',
+        isbn: '9780451529060',
+        archiveId: 'originofspecies00darw',
+        categoryId: 'khoa-hoc',
+        language: 'en',
+        source: 'sample',
+        sourceId: 'origin-species-cd',
+        accessLevel: 'public_domain',
+        allowDownload: false,
+        featured: true,
+        views: 465,
+        coverUrl: '',
+        officialUrl: 'https://archive.org/details/originofspecies00darw',
+        description: 'Tổng quan lịch sử khoa học về công trình nền tảng của sinh học tiến hóa. Đã gắn mã Internet Archive để thử khung đọc trực tiếp.',
+        chapters: [
+          {
+            title: 'Ý nghĩa trong lịch sử khoa học',
+            paragraphs: [
+              'Công trình xuất bản năm 1859 đặt nền móng cho lý thuyết chọn lọc tự nhiên thông qua khối lượng lớn ghi chép địa chất, hóa thạch và quan sát đa dạng sinh học tích lũy trong nhiều năm.'
+            ]
+          }
+        ],
+        addedAt: '2026-11-20T11:30:00Z'
+      },
+      {
+        id: 'sample-ai-05',
+        title: 'Tổng Quan Trí Tuệ Nhân Tạo & Học Máy Cho Người Mới',
+        author: 'Biên soạn tham khảo mở',
+        year: 2025,
+        publisher: 'Tài liệu tham khảo mở',
+        isbn: '',
+        archiveId: '',
+        categoryId: 'cntt-ai',
+        language: 'vi',
+        source: 'sample',
+        sourceId: 'ai-overview-open',
+        accessLevel: 'open_note',
+        allowDownload: false,
+        featured: true,
+        views: 730,
+        coverUrl: '',
+        officialUrl: 'https://openlibrary.org/search?q=artificial+intelligence+machine+learning',
+        description: 'Bản đồ kiến thức nhập môn gốc về dữ liệu, thuật toán học có giám sát, mạng nơ-ron và đạo đức ứng dụng AI.',
+        chapters: [
+          {
+            title: '1. Ba trụ cột của hệ thống AI hiện đại',
+            paragraphs: [
+              'Phần lớn ứng dụng trí tuệ nhân tạo ngày nay dựa trên sự kết hợp giữa dữ liệu chất lượng, mô hình thống kê/học sâu và hạ tầng tính toán đủ mạnh. Việc phân biệt rõ giữa quy tắc lập trình cứng và mô hình học từ dữ liệu giúp người học tránh kỳ vọng sai lệch.'
+            ]
+          },
+          {
+            title: '2. Hướng tự học và tìm giáo trình mở',
+            paragraphs: [
+              'Người mới nên bắt đầu từ nền tảng xác suất thống kê, đại số tuyến tính trực quan và ngôn ngữ Python cơ bản trước khi đi sâu vào mô hình ngôn ngữ lớn hay thị giác máy tính.'
+            ]
+          }
+        ],
+        addedAt: '2026-11-18T16:00:00Z'
+      },
+      {
+        id: 'sample-hist-06',
+        title: 'Lịch Sử Thế Giới & Khảo Cứu Văn Minh (Danh mục tra cứu)',
+        author: 'Nhiều tác giả (Tài liệu mở)',
+        year: 2024,
+        publisher: 'Internet Archive Reference',
+        isbn: '',
+        archiveId: '',
+        categoryId: 'lich-su',
+        language: 'vi',
+        source: 'sample',
+        sourceId: 'world-history-ref',
+        accessLevel: 'metadata',
+        allowDownload: false,
+        featured: false,
+        views: 310,
+        coverUrl: '',
+        officialUrl: 'https://archive.org/search?query=world+history+civilization',
+        description: 'Điểm xuất phát tra cứu các bộ sách lịch sử văn minh, bản đồ cổ và tư liệu khảo cổ được lưu trữ mở trên Internet Archive.',
+        chapters: [
+          {
+            title: 'Gợi ý tra cứu tư liệu lịch sử mở',
+            paragraphs: [
+              'Khi nghiên cứu lịch sử, bạn nên đối chiếu nguồn sơ cấp (biên niên sử, văn bia, bản đồ lưu trữ) với các công trình khảo cứu hiện đại.'
+            ]
+          }
+        ],
+        addedAt: '2026-11-14T08:00:00Z'
+      },
+      {
+        id: 'sample-econ-07',
+        title: 'The Wealth of Nations (Hồ sơ kinh tế học cổ điển)',
+        author: 'Adam Smith',
+        year: 1776,
+        publisher: 'Public Domain Reference',
+        isbn: '9780553585971',
+        archiveId: '',
+        categoryId: 'kinh-te',
+        language: 'en',
+        source: 'sample',
+        sourceId: 'wealth-nations-as',
+        accessLevel: 'public_domain',
+        allowDownload: false,
+        featured: false,
+        views: 390,
+        coverUrl: '',
+        officialUrl: 'https://www.gutenberg.org/ebooks/search/?query=Wealth+of+Nations+Adam+Smith',
+        description: 'Tóm tắt khái niệm phân công lao động, trao đổi thị trường và vai trò thể chế trong tư tưởng kinh tế thế kỷ XVIII.',
+        chapters: [
+          {
+            title: 'Ý tưởng trọng tâm',
+            paragraphs: [
+              'Tác phẩm phân tích cách phân công lao động làm tăng năng suất và cách các quyết định sản xuất – trao đổi của nhiều chủ thể tạo nên trật tự thị trường.'
+            ]
+          }
+        ],
+        addedAt: '2026-11-10T10:00:00Z'
+      },
+      {
+        id: 'sample-psy-08',
+        title: 'Kỹ Năng Học Tập Chủ Động & Quản Lý Thời Gian',
+        author: 'Biên soạn Digital Library',
+        year: 2026,
+        publisher: 'Open Educational Note',
+        isbn: '',
+        archiveId: '',
+        categoryId: 'tam-ly',
+        language: 'vi',
+        source: 'sample',
+        sourceId: 'active-learning-2026',
+        accessLevel: 'open_note',
+        allowDownload: true,
+        featured: false,
+        views: 495,
+        coverUrl: '',
+        officialUrl: 'https://openlibrary.org/search?q=study+skills+memory+learning',
+        description: 'Ghi chú thực hành gốc về ôn tập ngắt quãng, gợi nhớ chủ động, ghi chép tinh gọn và thiết lập thói quen đọc bền vững.',
+        chapters: [
+          {
+            title: '1. Gợi nhớ chủ động thay vì đọc lại thụ động',
+            paragraphs: [
+              'Nhiều nghiên cứu tâm lý học nhận thức cho thấy việc tự kiểm tra lại ý chính sau khi đóng sách hiệu quả hơn nhiều so với tô sáng tràn lan.'
+            ]
+          },
+          {
+            title: '2. Ôn tập ngắt quãng và đọc sâu',
+            paragraphs: [
+              'Chia nhỏ khối lượng đọc thành các phiên 25–40 phút không phân tâm giúp duy trì khả năng tập trung và giảm mệt mỏi thị giác.'
+            ]
+          }
+        ],
+        addedAt: '2026-11-05T15:00:00Z'
+      },
+      {
+        id: 'sample-kid-09',
+        title: 'Alice’s Adventures in Wonderland (Ghi chú văn học thiếu nhi)',
+        author: 'Lewis Carroll',
+        year: 1865,
+        publisher: 'Public Domain Reference',
+        isbn: '9780141439761',
+        archiveId: '',
+        categoryId: 'thieu-nhi',
+        language: 'en',
+        source: 'sample',
+        sourceId: 'alice-lc',
+        accessLevel: 'public_domain',
+        allowDownload: false,
+        featured: false,
+        views: 360,
+        coverUrl: '',
+        officialUrl: 'https://www.gutenberg.org/ebooks/search/?query=Alice+Adventures+Wonderland',
+        description: 'Giới thiệu tác phẩm thiếu nhi kinh điển giàu trí tưởng tượng, chơi chữ logic và minh họa cổ điển.',
+        chapters: [
+          {
+            title: 'Sức hấp dẫn vượt thời gian',
+            paragraphs: [
+              'Bằng góc nhìn hồn nhiên của trẻ nhỏ đối lập với những quy tắc kỳ quặc của người lớn, câu chuyện mở ra thế giới trò chơi ngôn ngữ và logic đầy sáng tạo.'
+            ]
+          }
+        ],
+        addedAt: '2026-11-02T09:00:00Z'
+      }
+    ];
+
+    const escapeHTML = (str = '') => String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+    const safeUrl = (raw) => {
+      if (!raw || typeof raw !== 'string') return '';
+      try {
+        const parsed = new URL(raw.trim());
+        return (parsed.protocol === 'https:' || parsed.protocol === 'http:') ? parsed.href : '';
+      } catch { return ''; }
+    };
+
+    const normalizeText = (str = '') => String(str)
+      .toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
+
+    const normalizeIsbn = (isbn = '') => String(isbn).replace(/[^0-9xX]/g, '').toUpperCase();
+
+    const formatSourceName = (sourceId) => ({
+      openlibrary: 'Open Library', gutendex: 'Project Gutenberg',
+      googlebooks: 'Google Books', archive: 'Internet Archive',
+      sample: 'Dữ liệu mẫu', manual: 'Thủ công', local_file: 'Tệp cục bộ'
+    }[sourceId] || sourceId || 'Nguồn mở');
+
+    const formatAccessBadge = (level) => {
+      switch (level) {
+        case 'public_domain': return { label: 'Phạm vi công cộng', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' };
+        case 'open_note': return { label: 'Biên soạn mở', cls: 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300' };
+        case 'preview': return { label: 'Xem trước / Nguồn gốc', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300' };
+        case 'local': return { label: 'Tệp cục bộ', cls: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300' };
+        default: return { label: 'Siêu dữ liệu', cls: 'bg-slate-200 text-slate-700 dark:bg-navy-700 dark:text-slate-300' };
+      }
+    };
+
+    const formatLangLabel = (code) => ({
+      vi: 'Tiếng Việt', en: 'Tiếng Anh', fr: 'Tiếng Pháp',
+      de: 'Tiếng Đức', es: 'Tiếng Tây Ban Nha', zh: 'Tiếng Trung', ja: 'Tiếng Nhật'
+    }[code] || (code ? code.toUpperCase() : 'Không rõ'));
+
+    const generateCoverSvg = (title = 'Book', author = '', color = '#163d6b') => {
+      const words = String(title).slice(0, 42).split(/\s+/);
+      const lines = [];
+      let cur = '';
+      for (const w of words) {
+        if ((cur + ' ' + w).trim().length > 14 && lines.length < 3) { lines.push(cur.trim()); cur = w; }
+        else { cur = (cur + ' ' + w).trim(); }
+      }
+      if (cur && lines.length < 4) lines.push(cur);
+      const titleSvg = lines.map((l, i) => `<text x="26" y="${108 + i * 24}" fill="#ffffff" font-family="Georgia,serif" font-size="18" font-weight="700">${escapeHTML(l)}</text>`).join('');
+      const authShort = escapeHTML(String(author || 'Digital Library').slice(0, 24));
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 360" width="240" height="360">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${color}"/><stop offset="100%" stop-color="#061527"/></linearGradient></defs>
+        <rect width="240" height="360" fill="url(#g)"/><rect x="0" y="0" width="14" height="360" fill="rgba(0,0,0,0.28)"/>
+        <rect x="26" y="42" width="44" height="4" rx="2" fill="#fbbf24"/>
+        <text x="26" y="64" fill="#bfdbfe" font-family="Arial,sans-serif" font-size="10" letter-spacing="1.5">DIGITAL LIBRARY</text>
+        ${titleSvg}
+        <line x1="26" y1="286" x2="214" y2="286" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+        <text x="26" y="312" fill="#fde68a" font-family="Arial,sans-serif" font-size="12" font-weight="600">${authShort}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    };
+
+    const showToast = (message, type = 'info') => {
+      const container = document.getElementById('toast-container');
+      const colors = { success: 'bg-emerald-700 text-white', error: 'bg-rose-700 text-white', warning: 'bg-amber-600 text-white', info: 'bg-navy-800 text-white dark:bg-navy-700' };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 fade-in ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s ease'; setTimeout(() => el.remove(), 260); }, 3200);
+    };
+
+    const Storage = {
+      get(key, fallback) {
+        try { const val = localStorage.getItem(key); return val ? JSON.parse(val) : fallback; } catch { return fallback; }
+      },
+      set(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+        catch { showToast('Bộ nhớ trình duyệt đầy hoặc bị chặn.', 'warning'); return false; }
+      }
+    };
+
+    const state = {
+      view: 'home',
+      adminTab: 'books',
+      books: Storage.get(STORAGE_KEYS.books, SAMPLE_BOOKS),
+      categories: Storage.get(STORAGE_KEYS.categories, DEFAULT_CATEGORIES),
+      sources: Storage.get(STORAGE_KEYS.sources, DEFAULT_SOURCES),
+      favorites: Storage.get(STORAGE_KEYS.favorites, []),
+      history: Storage.get(STORAGE_KEYS.history, []),
+      readingState: Storage.get(STORAGE_KEYS.reading, {}),
+      readerPrefs: Storage.get(STORAGE_KEYS.readerPrefs, { fontSize: 17, theme: 'light' }),
+      filters: { q: '', categoryId: 'all', language: 'all', source: 'all', yearRange: 'all', sort: 'popular' },
+      harvest: { query: 'science', source: 'openlibrary', loading: false, error: '', results: [] },
+      activeBook: null,
+      activeChapterIdx: 0,
+      readerSidebarTab: 'toc',
+      readerSearchTerm: '',
+      readerUseArchiveEmbed: true,
+      localBlobUrl: null,
+      epubBook: null,
+      epubRendition: null
+    };
+
+    const saveBooks = () => Storage.set(STORAGE_KEYS.books, state.books);
+    const saveCategories = () => Storage.set(STORAGE_KEYS.categories, state.categories);
+    const saveSources = () => Storage.set(STORAGE_KEYS.sources, state.sources);
+    const saveFavorites = () => { Storage.set(STORAGE_KEYS.favorites, state.favorites); updateFavBadge(); };
+    const saveHistory = () => Storage.set(STORAGE_KEYS.history, state.history);
+    const saveReadingState = () => Storage.set(STORAGE_KEYS.reading, state.readingState);
+    const getCategory = (id) => state.categories.find(c => c.id === id) || state.categories[0] || { id: 'other', name: 'Khác', color: '#163d6b' };
+
+    const Classifier = {
+      classify(textParts = []) {
+        const hay = normalizeText(textParts.join(' '));
+        let bestId = 'chuyen-khao', bestScore = 0;
+        for (const cat of state.categories) {
+          let score = 0;
+          for (const kw of (Array.isArray(cat.keywords) && cat.keywords.length ? cat.keywords : [cat.name])) {
+            const nkw = normalizeText(kw);
+            if (nkw && hay.includes(nkw)) score += nkw.length > 5 ? 2 : 1;
+          }
+          if (score > bestScore) { bestScore = score; bestId = cat.id; }
+        }
+        return bestScore > 0 ? bestId : (state.categories[1]?.id || 'van-hoc-nn');
+      },
+      isDuplicate(candidate, list = state.books) {
+        const cIsbn = normalizeIsbn(candidate.isbn);
+        const cTA = `${normalizeText(candidate.title)}|${normalizeText(candidate.author)}`;
+        return list.some(b => {
+          if (b.id === candidate.id) return false;
+          if (candidate.source && candidate.sourceId && b.source === candidate.source && b.sourceId === candidate.sourceId) return true;
+          const bIsbn = normalizeIsbn(b.isbn);
+          if (cIsbn && bIsbn && cIsbn === bIsbn) return true;
+          return cTA.length > 5 && cTA === `${normalizeText(b.title)}|${normalizeText(b.author)}`;
+        });
+      },
+      findDuplicateGroups() {
+        const groups = new Map();
+        for (const b of state.books) {
+          const isbn = normalizeIsbn(b.isbn);
+          const key = isbn ? `isbn:${isbn}` : `ta:${normalizeText(b.title)}|${normalizeText(b.author)}`;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(b);
+        }
+        return [...groups.entries()].filter(([, arr]) => arr.length > 1);
+      }
+    };
+
+    const ApiService = {
+      async fetchJson(url, timeoutMs = 12000) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, { signal: ctrl.signal });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } finally { clearTimeout(timer); }
+      },
+
+      async searchOpenLibrary(query) {
+        const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=12&fields=key,title,author_name,first_publish_year,publisher,language,isbn,subject,cover_i,ebook_access,public_scan_b,ia`;
+        const data = await this.fetchJson(url);
+        return (data.docs || []).map(doc => {
+          const subjects = Array.isArray(doc.subject) ? doc.subject.slice(0, 8) : [];
+          const author = Array.isArray(doc.author_name) ? doc.author_name.slice(0, 2).join(', ') : 'Chưa rõ tác giả';
+          const langRaw = Array.isArray(doc.language) ? doc.language[0] : '';
+          const langMap = { eng: 'en', vie: 'vi', fre: 'fr', fra: 'fr', deu: 'de', spa: 'es' };
+          const lang = langMap[langRaw] || (langRaw ? langRaw.slice(0, 2) : 'en');
+          const isbn = Array.isArray(doc.isbn) ? doc.isbn[0] : '';
+          const archiveId = Array.isArray(doc.ia) && doc.ia.length ? String(doc.ia[0]).trim() : '';
+          const isPublic = Boolean(archiveId) && (doc.public_scan_b === true || doc.ebook_access === 'public');
+          return {
+            id: `ol-${(doc.key || '').replace(/\W+/g, '_')}-${archiveId || isbn || doc.cover_i || Math.random().toString(36).slice(2, 6)}`,
+            title: doc.title || 'Không rõ nhan đề',
+            author,
+            year: doc.first_publish_year || null,
+            publisher: Array.isArray(doc.publisher) ? doc.publisher[0] : 'Open Library Record',
+            isbn,
+            archiveId: isPublic ? archiveId : '',
+            categoryId: Classifier.classify([doc.title, ...subjects]),
+            language: lang,
+            source: 'openlibrary',
+            sourceId: doc.key || doc.title,
+            accessLevel: isPublic ? 'public_domain' : (doc.ebook_access === 'borrowable' ? 'preview' : 'metadata'),
+            allowDownload: false,
+            featured: false,
+            views: 0,
+            coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : '',
+            officialUrl: doc.key ? `https://openlibrary.org${doc.key}` : 'https://openlibrary.org',
+            description: subjects.length
+              ? `Chủ đề từ Open Library: ${subjects.slice(0, 5).join(', ')}. ${isPublic ? 'Hỗ trợ nhúng trình đọc Internet Archive trực tiếp.' : 'Xem chi tiết tại trang nguồn.'}`
+              : 'Hồ sơ sách được thu thập trực tiếp từ API Open Library.',
+            chapters: [{
+              title: 'Thông tin từ Open Library API',
+              paragraphs: [
+                `Tác phẩm "${doc.title || ''}" của ${author} được lấy dưới dạng siêu dữ liệu hợp pháp từ Open Library.`,
+                isPublic
+                  ? `Mã tài liệu Internet Archive công cộng: ${archiveId}. Bạn có thể bật khung đọc trực tiếp trong modal.`
+                  : 'Tài liệu này chỉ hiển thị siêu dữ liệu / kiểm tra quyền mượn tại trang nguồn.'
+              ]
+            }],
+            addedAt: new Date().toISOString()
+          };
+        });
+      },
+
+      async searchGutendex(query) {
+        const data = await this.fetchJson(`https://gutendex.com/books/?search=${encodeURIComponent(query)}`);
+        return (data.results || []).slice(0, 12).map(item => {
+          const author = item.authors?.length ? item.authors.map(a => a.name).slice(0, 2).join(', ') : 'Khuyết danh';
+          const subjects = [...(item.subjects || []), ...(item.bookshelves || [])];
+          const readUrl = item.formats?.['text/html'] || `https://www.gutenberg.org/ebooks/${item.id}`;
+          return {
+            id: `gut-${item.id}`,
+            title: item.title || 'Không rõ nhan đề',
+            author,
+            year: item.authors?.[0]?.death_year || null,
+            publisher: 'Project Gutenberg',
+            isbn: '',
+            archiveId: '',
+            categoryId: Classifier.classify([item.title, ...subjects]),
+            language: item.languages?.[0] || 'en',
+            source: 'gutendex',
+            sourceId: String(item.id),
+            accessLevel: 'public_domain',
+            allowDownload: false,
+            featured: false,
+            views: item.download_count || 0,
+            coverUrl: safeUrl(item.formats?.['image/jpeg'] || ''),
+            officialUrl: safeUrl(`https://www.gutenberg.org/ebooks/${item.id}`) || 'https://www.gutenberg.org',
+            description: subjects.length ? `Tác phẩm phạm vi công cộng trên Project Gutenberg. Chủ đề: ${subjects.slice(0, 4).join('; ')}.` : 'Tác phẩm phạm vi công cộng trên Project Gutenberg.',
+            chapters: [{
+              title: 'Tác phẩm phạm vi công cộng (Project Gutenberg)',
+              paragraphs: [
+                `Tác phẩm "${item.title}" của ${author} thuộc danh mục Project Gutenberg (mã #${item.id}).`,
+                `Để đọc bản HTML/EPUB chính thức và đầy đủ, vui lòng truy cập: ${readUrl}`
+              ]
+            }],
+            addedAt: new Date().toISOString()
+          };
+        });
+      },
+
+      async searchGoogleBooks(query) {
+        const data = await this.fetchJson(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=12`);
+        return (data.items || []).map(item => {
+          const v = item.volumeInfo || {};
+          const isbnObj = (v.industryIdentifiers || []).find(x => x.type === 'ISBN_13') || (v.industryIdentifiers || [])[0];
+          const year = v.publishedDate ? parseInt(v.publishedDate.slice(0, 4), 10) : null;
+          const coverRaw = v.imageLinks?.thumbnail || v.imageLinks?.smallThumbnail || '';
+          const desc = v.description ? String(v.description).slice(0, 320) : 'Hồ sơ từ Google Books API (không có đoạn mô tả).';
+          return {
+            id: `gb-${item.id}`,
+            title: v.title || 'Không rõ nhan đề',
+            author: Array.isArray(v.authors) ? v.authors.slice(0, 2).join(', ') : 'Chưa rõ tác giả',
+            year: Number.isFinite(year) ? year : null,
+            publisher: v.publisher || 'Google Books',
+            isbn: isbnObj?.identifier || '',
+            archiveId: '',
+            categoryId: Classifier.classify([v.title, ...(v.categories || []), desc]),
+            language: v.language || 'en',
+            source: 'googlebooks',
+            sourceId: item.id,
+            accessLevel: item.accessInfo?.publicDomain ? 'public_domain' : 'preview',
+            allowDownload: false,
+            featured: false,
+            views: 0,
+            coverUrl: safeUrl(coverRaw ? coverRaw.replace(/^http:\/\//i, 'https://') : ''),
+            officialUrl: safeUrl(v.infoLink || v.previewLink) || 'https://books.google.com',
+            description: desc,
+            chapters: [{
+              title: 'Thông tin từ Google Books API',
+              paragraphs: [
+                `Tác phẩm "${v.title || ''}" – ${Array.isArray(v.authors) ? v.authors.join(', ') : 'Chưa rõ tác giả'}.`,
+                desc,
+                'Theo điều khoản Google Books API, ứng dụng chỉ hiển thị mô tả ngắn và điều hướng tới trang xem trước chính thức.'
+              ]
+            }],
+            addedAt: new Date().toISOString()
+          };
+        });
+      },
+
+      async searchInternetArchive(query) {
+        const q = `${query} AND mediatype:(texts)`;
+        const data = await this.fetchJson(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier,title,creator,year,subject,language,description&rows=12&output=json`);
+        return (data.response?.docs || []).map(doc => {
+          const iaId = String(doc.identifier || '').trim();
+          const subjects = Array.isArray(doc.subject) ? doc.subject : (doc.subject ? [doc.subject] : []);
+          const creator = Array.isArray(doc.creator) ? doc.creator.slice(0, 2).join(', ') : (doc.creator || 'Chưa rõ tác giả');
+          const descRaw = Array.isArray(doc.description) ? doc.description[0] : (doc.description || '');
+          const desc = String(descRaw || 'Tài liệu lưu trữ mở trên Internet Archive.').replace(/<[^>]+>/g, '').slice(0, 300);
+          return {
+            id: `ia-${iaId}`,
+            title: doc.title || iaId,
+            author: creator,
+            year: doc.year ? parseInt(doc.year, 10) : null,
+            publisher: 'Internet Archive',
+            isbn: '',
+            archiveId: iaId,
+            categoryId: Classifier.classify([doc.title, ...subjects, desc]),
+            language: Array.isArray(doc.language) ? doc.language[0].slice(0, 2).toLowerCase() : (doc.language ? String(doc.language).slice(0, 2).toLowerCase() : 'en'),
+            source: 'archive',
+            sourceId: iaId,
+            accessLevel: 'public_domain',
+            allowDownload: false,
+            featured: false,
+            views: 0,
+            coverUrl: safeUrl(`https://archive.org/services/img/${encodeURIComponent(iaId)}`),
+            officialUrl: safeUrl(`https://archive.org/details/${encodeURIComponent(iaId)}`),
+            description: desc,
+            chapters: [{
+              title: 'Tư liệu trên Internet Archive',
+              paragraphs: [desc, `Mã định danh Internet Archive: ${iaId}. Trình đọc nhúng sẽ tải trực tiếp từ archive.org.`]
+            }],
+            addedAt: new Date().toISOString()
+          };
+        });
+      },
+
+      async search(sourceId, query) {
+        const cleanQ = query.trim();
+        if (!cleanQ) throw new Error('Vui lòng nhập từ khóa tìm kiếm.');
+        const src = state.sources.find(s => s.id === sourceId);
+        if (!src || !src.enabled) throw new Error(`Nguồn "${formatSourceName(sourceId)}" đang tạm dừng trong Quản trị.`);
+        let items = [];
+        if (sourceId === 'openlibrary') items = await this.searchOpenLibrary(cleanQ);
+        else if (sourceId === 'gutendex') items = await this.searchGutendex(cleanQ);
+        else if (sourceId === 'googlebooks') items = await this.searchGoogleBooks(cleanQ);
+        else if (sourceId === 'archive') items = await this.searchInternetArchive(cleanQ);
+        src.lastSync = new Date().toISOString();
+        saveSources();
+        return items;
+      }
+    };
+
+    function getFilteredBooks() {
+      const f = state.filters;
+      const nq = normalizeText(f.q);
+      let list = state.books.filter(b => {
+        if (f.categoryId !== 'all' && b.categoryId !== f.categoryId) return false;
+        if (f.language !== 'all' && (b.language || '').toLowerCase() !== f.language) return false;
+        if (f.source !== 'all' && b.source !== f.source) return false;
+        if (f.yearRange !== 'all') {
+          const y = Number(b.year) || 0;
+          if (f.yearRange === 'classic' && (y === 0 || y >= 1950)) return false;
+          if (f.yearRange === 'modern' && (y < 1950 || y >= 2015)) return false;
+          if (f.yearRange === 'recent' && y < 2015) return false;
+        }
+        if (nq) {
+          const hay = normalizeText(`${b.title} ${b.author} ${getCategory(b.categoryId).name} ${b.description} ${b.isbn || ''} ${b.publisher || ''}`);
+          if (!hay.includes(nq)) return false;
+        }
+        return true;
+      });
+      switch (f.sort) {
+        case 'title': return [...list].sort((a, b) => a.title.localeCompare(b.title, 'vi'));
+        case 'year_desc': return [...list].sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
+        case 'year_asc': return [...list].sort((a, b) => (Number(a.year) || 9999) - (Number(b.year) || 9999));
+        case 'newest': return [...list].sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || ''));
+        default: return [...list].sort((a, b) => (Number(b.views) || 0) - (Number(a.views) || 0));
+      }
+    }
+
+    function getRecommendedBooks(limit = 5) {
+      const catScore = {};
+      state.favorites.forEach(id => { const b = state.books.find(x => x.id === id); if (b) catScore[b.categoryId] = (catScore[b.categoryId] || 0) + 3; });
+      state.history.forEach(h => { const b = state.books.find(x => x.id === h.bookId); if (b) catScore[b.categoryId] = (catScore[b.categoryId] || 0) + 2; });
+      const ranked = [...state.books].filter(b => !state.favorites.includes(b.id))
+        .map(b => ({ book: b, score: (catScore[b.categoryId] || 0) * 100 + (b.featured ? 40 : 0) + (b.views || 0) / 10 }))
+        .sort((a, b) => b.score - a.score).map(x => x.book);
+      return (ranked.length ? ranked : state.books).slice(0, limit);
+    }
+
+    function renderBookCard(book) {
+      const cat = getCategory(book.categoryId);
+      const isFav = state.favorites.includes(book.id);
+      const badge = formatAccessBadge(book.accessLevel);
+      const fallbackSvg = generateCoverSvg(book.title, book.author, cat.color);
+      const coverSrc = safeUrl(book.coverUrl) || fallbackSvg;
+      const savedReading = state.readingState[book.id];
+      const hasEmbed = Boolean(book.archiveId && book.accessLevel === 'public_domain');
+      return `
+        <article class="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-700 overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col group">
+          <div class="relative bg-slate-100 dark:bg-navy-800 overflow-hidden">
+            <img src="${escapeHTML(coverSrc)}" data-fallback="${escapeHTML(fallbackSvg)}" alt="Bìa sách ${escapeHTML(book.title)}" loading="lazy" onerror="if(this.src!==this.dataset.fallback){this.src=this.dataset.fallback;}" class="w-full book-card-img object-cover group-hover:scale-[1.03] transition-transform duration-300" />
+            <button data-action="toggle-fav" data-id="${escapeHTML(book.id)}" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 dark:bg-navy-900/90 shadow flex items-center justify-center transition hover:scale-110 ${isFav ? 'text-rose-500' : 'text-slate-500 dark:text-slate-300'}" title="${isFav ? 'Bỏ yêu thích' : 'Lưu vào tủ sách'}">
+              <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-current' : ''}"></i>
+            </button>
+            ${hasEmbed ? `<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-navy-900/85 text-gold-300 shadow">Đọc trực tiếp</span>` : (savedReading?.bookmarked ? `<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-gold-400 text-navy-950 shadow flex items-center gap-1"><i data-lucide="bookmark" class="w-3 h-3 fill-current"></i> Đã đánh dấu</span>` : '')}
+            <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-semibold shadow-sm ${badge.cls}">${escapeHTML(badge.label)}</span>
+          </div>
+          <div class="p-3.5 flex flex-col flex-1">
+            <div class="flex items-center justify-between gap-2 text-[11px] mb-1">
+              <span class="font-semibold text-navy-600 dark:text-sky-300 truncate">${escapeHTML(cat.name)}</span>
+              ${book.year ? `<span class="text-slate-400 shrink-0">${escapeHTML(book.year)}</span>` : ''}
+            </div>
+            <h3 class="font-bold text-sm text-navy-900 dark:text-white line-clamp-2 leading-snug mb-1">${escapeHTML(book.title)}</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-300 truncate mb-2">${escapeHTML(book.author)}</p>
+            <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 mb-3 flex-1">${escapeHTML(book.description || 'Chưa có mô tả chi tiết.')}</p>
+            <div class="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-navy-800">
+              <button data-action="read-book" data-id="${escapeHTML(book.id)}" class="flex-1 py-2 px-3 rounded-xl bg-navy-800 hover:bg-navy-700 dark:bg-navy-600 dark:hover:bg-navy-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="book-open" class="w-3.5 h-3.5"></i> ${savedReading ? 'Đọc tiếp' : 'Đọc sách'}
+              </button>
+              ${safeUrl(book.officialUrl) ? `<a href="${escapeHTML(safeUrl(book.officialUrl))}" target="_blank" rel="noopener noreferrer" class="p-2 rounded-xl border border-slate-200 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-600 dark:text-slate-300 transition" title="Mở nguồn chính thức"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></a>` : ''}
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderBookSection(title, subtitle, books, iconName, seeAllFilter = null) {
+      if (!books.length) return '';
+      return `
+        <section class="space-y-4">
+          <div class="flex items-end justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold text-navy-900 dark:text-white flex items-center gap-2">
+                <span class="w-8 h-8 rounded-lg bg-navy-100 dark:bg-navy-800 text-navy-700 dark:text-gold-400 flex items-center justify-center"><i data-lucide="${iconName}" class="w-4 h-4"></i></span>
+                ${escapeHTML(title)}
+              </h2>
+              ${subtitle ? `<p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">${escapeHTML(subtitle)}</p>` : ''}
+            </div>
+            ${seeAllFilter ? `<button data-action="jump-filter" data-filter='${escapeHTML(JSON.stringify(seeAllFilter))}' class="text-xs font-semibold text-navy-600 dark:text-gold-400 hover:underline flex items-center gap-1 shrink-0">Xem tất cả <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></button>` : ''}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">${books.map(b => renderBookCard(b)).join('')}</div>
+        </section>
+      `;
+    }
+
+    function renderHome() {
+      const sortedNew = [...state.books].sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || '')).slice(0, 5);
+      const sortedPopular = [...state.books].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 5);
+      const featured = state.books.filter(b => b.featured).slice(0, 5);
+      const classics = state.books.filter(b => b.accessLevel === 'public_domain' || (b.year && b.year < 1950)).slice(0, 5);
+      const science = state.books.filter(b => ['khoa-hoc', 'giao-duc', 'chuyen-khao'].includes(b.categoryId)).slice(0, 5);
+      const techAI = state.books.filter(b => b.categoryId === 'cntt-ai').slice(0, 5);
+      const recommended = getRecommendedBooks(5);
+      const lastSync = state.sources.map(s => s.lastSync).filter(Boolean).sort().pop();
+
+      return `
+        <div class="space-y-12 fade-in">
+          <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-navy-600 text-white p-6 sm:p-10 shadow-xl">
+            <div class="absolute -right-12 -top-12 w-64 h-64 rounded-full bg-gold-400/15 blur-3xl pointer-events-none"></div>
+            <div class="absolute -left-12 -bottom-16 w-72 h-72 rounded-full bg-sky-400/15 blur-3xl pointer-events-none"></div>
+            <div class="relative z-10 max-w-3xl space-y-5">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-medium text-gold-300">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Hỗ trợ đọc EPUB/PDF cục bộ & Nhúng Internet Archive
+              </div>
+              <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+                Khám Phá Tri Thức Mở Tại <span class="text-gold-400">Digital Library</span>
+              </h1>
+              <p class="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
+                Tra cứu sách từ <strong>Open Library</strong>, <strong>Project Gutenberg</strong>, <strong>Google Books</strong> và <strong>Internet Archive</strong> với 15 danh mục học thuật, trình đọc bảo vệ mắt và lưu trữ cá nhân trên thiết bị.
+              </p>
+              <div class="flex flex-wrap gap-3 pt-1">
+                <button data-nav="explore" class="px-5 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-sm flex items-center gap-2 shadow transition"><i data-lucide="compass" class="w-4 h-4"></i> Khám phá danh mục</button>
+                <button data-nav="harvest" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold text-sm flex items-center gap-2 transition"><i data-lucide="refresh-cw" class="w-4 h-4"></i> Thu thập từ API mở</button>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/15 text-xs">
+                <div><span class="block text-xl font-bold text-white">${state.books.length}</span><span class="text-slate-300">Đầu sách hiện có</span></div>
+                <div><span class="block text-xl font-bold text-white">${state.categories.length}</span><span class="text-slate-300">Danh mục chủ đề</span></div>
+                <div><span class="block text-xl font-bold text-white">${state.sources.filter(s => s.enabled).length}</span><span class="text-slate-300">Nguồn API hoạt động</span></div>
+                <div><span class="block text-sm font-bold text-gold-300 mt-1">${lastSync ? new Date(lastSync).toLocaleDateString('vi-VN') : 'Ngoại tuyến'}</span><span class="text-slate-300">Cập nhật gần nhất</span></div>
+              </div>
+            </div>
+          </section>
+
+          ${renderBookSection('Sách mới cập nhật', 'Những hồ sơ sách mới được thêm hoặc đồng bộ gần đây', sortedNew, 'clock', { sort: 'newest' })}
+          ${renderBookSection('Sách được đọc nhiều', 'Xếp theo lượt xem ghi nhận trong thư viện', sortedPopular, 'sparkles', { sort: 'popular' })}
+          ${renderBookSection('Sách nổi bật', 'Các đầu sách tiêu biểu được đề cử', featured, 'award', { sort: 'popular' })}
+
+          <section class="space-y-4">
+            <h2 class="text-lg sm:text-xl font-bold text-navy-900 dark:text-white flex items-center gap-2">
+              <span class="w-8 h-8 rounded-lg bg-navy-100 dark:bg-navy-800 text-navy-700 dark:text-gold-400 flex items-center justify-center"><i data-lucide="layers" class="w-4 h-4"></i></span>
+              Khám phá theo ${state.categories.length} danh mục chủ đề
+            </h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              ${state.categories.map(cat => {
+                const count = state.books.filter(b => b.categoryId === cat.id).length;
+                return `<button data-action="jump-filter" data-filter='${escapeHTML(JSON.stringify({ categoryId: cat.id }))}' class="text-left p-3.5 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 hover:border-navy-400 dark:hover:border-gold-400 hover:shadow-md transition group">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs" style="background:${escapeHTML(cat.color || '#163d6b')}"><i data-lucide="${escapeHTML(cat.icon || 'book-open')}" class="w-4 h-4"></i></span>
+                    <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300">${count}</span>
+                  </div>
+                  <p class="text-xs font-semibold text-navy-900 dark:text-slate-100 group-hover:text-navy-600 dark:group-hover:text-gold-400 line-clamp-2">${escapeHTML(cat.name)}</p>
+                </button>`;
+              }).join('')}
+            </div>
+          </section>
+
+          ${renderBookSection('Sách kinh điển & Phạm vi công cộng', 'Các tác phẩm trước 1950 hoặc thuộc Public Domain', classics, 'bookmark', { yearRange: 'classic' })}
+          ${renderBookSection('Tài liệu nghiên cứu & Khoa học', 'Khoa học tự nhiên, giáo dục và chuyên khảo học thuật', science, 'atom', { categoryId: 'khoa-hoc' })}
+          ${techAI.length ? renderBookSection('Công nghệ thông tin & Trí tuệ nhân tạo', 'Tổng quan lập trình, dữ liệu và AI', techAI, 'cpu', { categoryId: 'cntt-ai' }) : ''}
+          ${renderBookSection('Gợi ý dành riêng cho bạn', 'Tính toán dựa trên thể loại bạn yêu thích và lịch sử đọc', recommended, 'heart')}
+
+          <section class="space-y-4">
+            <h2 class="text-lg sm:text-xl font-bold text-navy-900 dark:text-white flex items-center gap-2">
+              <span class="w-8 h-8 rounded-lg bg-navy-100 dark:bg-navy-800 text-navy-700 dark:text-gold-400 flex items-center justify-center"><i data-lucide="database" class="w-4 h-4"></i></span>
+              Nguồn thư viện số liên kết
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              ${state.sources.map(src => `
+                <div class="p-4 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 flex flex-col justify-between gap-3">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                      <h3 class="font-bold text-sm text-navy-900 dark:text-white">${escapeHTML(src.name)}</h3>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${src.enabled ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-slate-200 text-slate-600 dark:bg-navy-700 dark:text-slate-400'}">${src.enabled ? 'Hoạt động' : 'Tạm dừng'}</span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">${escapeHTML(src.desc)}</p>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-navy-800 text-xs">
+                    <button data-action="quick-harvest-source" data-source="${escapeHTML(src.id)}" class="font-semibold text-navy-600 dark:text-gold-400 hover:underline">Thu thập →</button>
+                    <a href="${escapeHTML(safeUrl(src.url))}" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-navy-700 dark:hover:text-white"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></a>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderExplore() {
+      const f = state.filters;
+      const books = getFilteredBooks();
+      return `
+        <div class="space-y-6 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-bold text-navy-900 dark:text-white">Khám phá & Tìm kiếm sách</h1>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Hiển thị <strong>${books.length}</strong> / ${state.books.length} đầu sách trong thư viện</p>
+            </div>
+            <button id="reset-filters-btn" class="self-start sm:self-auto px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-navy-700 hover:bg-slate-100 dark:hover:bg-navy-800 flex items-center gap-1.5"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Đặt lại bộ lọc</button>
+          </div>
+          <div class="bg-white dark:bg-navy-900 p-4 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
+            <div class="lg:col-span-2">
+              <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Từ khóa</label>
+              <input id="filter-q" value="${escapeHTML(f.q)}" placeholder="Tên sách, tác giả, mô tả, ISBN..." class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-slate-50 dark:bg-navy-800" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Thể loại</label>
+              <select id="filter-category" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-slate-50 dark:bg-navy-800">
+                <option value="all">Tất cả danh mục</option>
+                ${state.categories.map(c => `<option value="${escapeHTML(c.id)}" ${f.categoryId === c.id ? 'selected' : ''}>${escapeHTML(c.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Ngôn ngữ</label>
+              <select id="filter-lang" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-slate-50 dark:bg-navy-800">
+                <option value="all" ${f.language === 'all' ? 'selected' : ''}>Tất cả</option>
+                <option value="vi" ${f.language === 'vi' ? 'selected' : ''}>Tiếng Việt</option>
+                <option value="en" ${f.language === 'en' ? 'selected' : ''}>Tiếng Anh</option>
+                <option value="fr" ${f.language === 'fr' ? 'selected' : ''}>Tiếng Pháp</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Năm & Nguồn</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <select id="filter-year" class="px-1.5 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-slate-50 dark:bg-navy-800">
+                  <option value="all" ${f.yearRange === 'all' ? 'selected' : ''}>Mọi năm</option>
+                  <option value="classic" ${f.yearRange === 'classic' ? 'selected' : ''}>&lt; 1950</option>
+                  <option value="modern" ${f.yearRange === 'modern' ? 'selected' : ''}>1950–2014</option>
+                  <option value="recent" ${f.yearRange === 'recent' ? 'selected' : ''}>2015+</option>
+                </select>
+                <select id="filter-source" class="px-1.5 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-slate-50 dark:bg-navy-800">
+                  <option value="all" ${f.source === 'all' ? 'selected' : ''}>Mọi nguồn</option>
+                  <option value="openlibrary" ${f.source === 'openlibrary' ? 'selected' : ''}>Open Library</option>
+                  <option value="gutendex" ${f.source === 'gutendex' ? 'selected' : ''}>Gutenberg</option>
+                  <option value="googlebooks" ${f.source === 'googlebooks' ? 'selected' : ''}>Google Books</option>
+                  <option value="archive" ${f.source === 'archive' ? 'selected' : ''}>Archive</option>
+                  <option value="sample" ${f.source === 'sample' ? 'selected' : ''}>Mẫu</option>
+                  <option value="manual" ${f.source === 'manual' ? 'selected' : ''}>Thủ công</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Sắp xếp</label>
+              <select id="filter-sort" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-slate-50 dark:bg-navy-800">
+                <option value="popular" ${f.sort === 'popular' ? 'selected' : ''}>Phổ biến nhất</option>
+                <option value="newest" ${f.sort === 'newest' ? 'selected' : ''}>Mới thêm</option>
+                <option value="title" ${f.sort === 'title' ? 'selected' : ''}>Tên (A → Z)</option>
+                <option value="year_desc" ${f.sort === 'year_desc' ? 'selected' : ''}>Năm (mới → cũ)</option>
+                <option value="year_asc" ${f.sort === 'year_asc' ? 'selected' : ''}>Năm (cũ → mới)</option>
+              </select>
+            </div>
+          </div>
+          ${books.length ? `<div id="explore-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">${books.map(b => renderBookCard(b)).join('')}</div>` : `
+            <div class="text-center py-16 bg-white dark:bg-navy-900 rounded-2xl border border-dashed border-slate-300 dark:border-navy-700 space-y-3">
+              <i data-lucide="search" class="w-10 h-10 mx-auto text-slate-400"></i>
+              <h3 class="font-bold text-base text-navy-900 dark:text-white">Không tìm thấy sách phù hợp</h3>
+              <button data-action="quick-harvest" data-query="${escapeHTML(f.q || 'literature')}" class="px-4 py-2 rounded-xl bg-navy-800 text-white text-xs font-semibold hover:bg-navy-700">Tìm "${escapeHTML(f.q || 'literature')}" trên Nguồn mở</button>
+            </div>`}
+        </div>
+      `;
+    }
+
+    function renderHarvest() {
+      const h = state.harvest;
+      return `
+        <div class="space-y-6 fade-in">
+          <div>
+            <h1 class="text-2xl font-bold text-navy-900 dark:text-white">Thu thập sách từ Nguồn dữ liệu mở</h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Chọn <strong>Internet Archive</strong> hoặc <strong>Open Library</strong> để lấy sách công cộng hỗ trợ khung đọc nhúng trực tiếp.</p>
+          </div>
+          <form id="harvest-form" class="bg-white dark:bg-navy-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-navy-700 shadow-sm flex flex-col md:flex-row gap-3">
+            <div class="flex-1">
+              <label class="block text-xs font-semibold mb-1">Từ khóa chủ đề, tên sách hoặc tác giả</label>
+              <input id="harvest-query" value="${escapeHTML(h.query)}" placeholder="VD: darwin, history, physics, artificial intelligence..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-navy-600 bg-slate-50 dark:bg-navy-800 text-sm" />
+            </div>
+            <div class="md:w-56">
+              <label class="block text-xs font-semibold mb-1">Nguồn dữ liệu</label>
+              <select id="harvest-source" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-navy-600 bg-slate-50 dark:bg-navy-800 text-sm">
+                ${state.sources.map(s => `<option value="${escapeHTML(s.id)}" ${h.source === s.id ? 'selected' : ''}>${escapeHTML(s.name)}${s.enabled ? '' : ' (Tạm dừng)'}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button type="submit" ${h.loading ? 'disabled' : ''} class="w-full md:w-auto px-5 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 disabled:opacity-60 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4 ${h.loading ? 'animate-spin' : ''}"></i> ${h.loading ? 'Đang tải...' : 'Tìm & Lấy dữ liệu'}
+              </button>
+            </div>
+          </form>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="text-slate-500 self-center mr-1">Gợi ý nhanh:</span>
+            ${['darwin', 'vietnam history', 'psychology', 'economics', 'philosophy', 'physics', 'artificial intelligence'].map(kw =>
+              `<button data-action="quick-harvest" data-query="${kw}" class="px-3 py-1 rounded-full bg-navy-50 dark:bg-navy-800 text-navy-700 dark:text-sky-300 hover:bg-navy-100 border border-navy-100 dark:border-navy-700">${kw}</button>`).join('')}
+          </div>
+          ${h.error ? `<div class="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-sm">${escapeHTML(h.error)}</div>` : ''}
+          ${h.loading ? `<div class="p-10 text-center text-sm text-slate-500">Đang kết nối API ${escapeHTML(formatSourceName(h.source))}...</div>` : ''}
+          ${!h.loading && h.results.length ? `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-navy-50 dark:bg-navy-900 px-4 py-3 rounded-xl border border-navy-100 dark:border-navy-700">
+                <p class="text-xs sm:text-sm font-medium">Tìm thấy <strong>${h.results.length}</strong> bản ghi từ <strong>${escapeHTML(formatSourceName(h.source))}</strong></p>
+                <button id="import-all-harvest-btn" class="px-4 py-1.5 rounded-lg bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-xs flex items-center gap-1.5"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm tất cả sách chưa trùng</button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${h.results.map((item, idx) => {
+                  const dup = Classifier.isDuplicate(item);
+                  const cat = getCategory(item.categoryId);
+                  const fallback = generateCoverSvg(item.title, item.author, cat.color);
+                  const badge = formatAccessBadge(item.accessLevel);
+                  return `<div class="flex gap-3 p-3.5 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 shadow-sm">
+                    <img src="${escapeHTML(safeUrl(item.coverUrl) || fallback)}" data-fallback="${escapeHTML(fallback)}" onerror="if(this.src!==this.dataset.fallback){this.src=this.dataset.fallback;}" loading="lazy" alt="" class="w-20 h-28 object-cover rounded-lg shrink-0 bg-slate-100 dark:bg-navy-800" />
+                    <div class="flex-1 min-w-0 flex flex-col">
+                      <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-bold text-sm text-navy-900 dark:text-white line-clamp-2">${escapeHTML(item.title)}</h3>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold shrink-0 ${badge.cls}">${escapeHTML(badge.label)}</span>
+                      </div>
+                      <p class="text-xs text-slate-500 dark:text-slate-300 truncate mt-0.5">${escapeHTML(item.author)} ${item.year ? `• ${escapeHTML(item.year)}` : ''}</p>
+                      <p class="text-[11px] font-medium text-navy-600 dark:text-sky-300 mt-1">${escapeHTML(cat.name)} ${item.archiveId ? '• Hỗ trợ đọc nhúng' : ''}</p>
+                      <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-1 flex-1">${escapeHTML(item.description)}</p>
+                      <div class="flex items-center gap-2 mt-2.5">
+                        <button data-action="import-single" data-idx="${idx}" ${dup ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 ${dup ? 'bg-slate-200 text-slate-500 dark:bg-navy-800 cursor-not-allowed' : 'bg-navy-800 hover:bg-navy-700 text-white'}"><i data-lucide="${dup ? 'check-circle-2' : 'plus'}" class="w-3.5 h-3.5"></i> ${dup ? 'Đã có' : 'Thêm vào thư viện'}</button>
+                        <a href="${escapeHTML(safeUrl(item.officialUrl))}" target="_blank" rel="noopener noreferrer" class="text-xs text-slate-500 hover:text-navy-700 dark:hover:text-gold-400 flex items-center gap-1">Nguồn <i data-lucide="external-link" class="w-3 h-3"></i></a>
+                      </div>
+                    </div>
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>` : ''}
+        </div>
+      `;
+    }
+
+    function renderFavorites() {
+      const favBooks = state.favorites.map(id => state.books.find(b => b.id === id)).filter(Boolean);
+      const bookmarkedBooks = Object.entries(state.readingState).filter(([, rs]) => rs.bookmarked).map(([id]) => state.books.find(b => b.id === id)).filter(Boolean);
+      const historyItems = state.history.map(h => ({ ...h, book: state.books.find(b => b.id === h.bookId) })).filter(x => x.book);
+      return `
+        <div class="space-y-10 fade-in">
+          <div><h1 class="text-2xl font-bold text-navy-900 dark:text-white">Tủ sách cá nhân</h1><p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Lưu cục bộ trên thiết bị bằng localStorage.</p></div>
+          <section class="space-y-3">
+            <h2 class="text-lg font-bold flex items-center gap-2"><i data-lucide="heart" class="w-5 h-5 text-rose-500"></i> Sách yêu thích (${favBooks.length})</h2>
+            ${favBooks.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">${favBooks.map(b => renderBookCard(b)).join('')}</div>` : `<p class="text-sm text-slate-500 bg-white dark:bg-navy-900 p-6 rounded-2xl border border-dashed border-slate-300 dark:border-navy-700">Chưa có sách yêu thích.</p>`}
+          </section>
+          <section class="space-y-3">
+            <h2 class="text-lg font-bold flex items-center gap-2"><i data-lucide="bookmark" class="w-5 h-5 text-gold-500"></i> Đang đánh dấu trang (${bookmarkedBooks.length})</h2>
+            ${bookmarkedBooks.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">${bookmarkedBooks.map(b => renderBookCard(b)).join('')}</div>` : `<p class="text-sm text-slate-500 bg-white dark:bg-navy-900 p-6 rounded-2xl border border-dashed border-slate-300 dark:border-navy-700">Chưa có sách nào được đánh dấu.</p>`}
+          </section>
+          <section class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold flex items-center gap-2"><i data-lucide="clock" class="w-5 h-5 text-navy-600 dark:text-sky-400"></i> Lịch sử đọc (${historyItems.length})</h2>
+              ${historyItems.length ? `<button id="clear-history-btn" class="text-xs font-medium text-rose-600 hover:underline">Xóa lịch sử</button>` : ''}
+            </div>
+            ${historyItems.length ? `<div class="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-700 divide-y divide-slate-100 dark:divide-navy-800">
+              ${historyItems.map(h => `<div class="p-3.5 flex items-center justify-between gap-3"><div class="min-w-0"><p class="font-semibold text-sm truncate">${escapeHTML(h.book.title)}</p><p class="text-xs text-slate-500 truncate">${escapeHTML(h.book.author)} • ${new Date(h.lastReadAt).toLocaleString('vi-VN')}</p></div><button data-action="read-book" data-id="${escapeHTML(h.book.id)}" class="px-3 py-1.5 rounded-lg bg-navy-800 text-white text-xs font-semibold hover:bg-navy-700 shrink-0">Đọc tiếp</button></div>`).join('')}
+            </div>` : `<p class="text-sm text-slate-500 bg-white dark:bg-navy-900 p-6 rounded-2xl border border-dashed border-slate-300 dark:border-navy-700">Lịch sử đọc trống.</p>`}
+          </section>
+        </div>
+      `;
+    }
+
+    function renderAdmin() {
+      const dupGroups = Classifier.findDuplicateGroups();
+      const maxCount = Math.max(1, ...state.categories.map(c => state.books.filter(b => b.categoryId === c.id).length));
+      const tabBtn = (id, label, icon) => `<button data-admin-tab="${id}" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition ${state.adminTab === id ? 'bg-navy-800 text-white dark:bg-gold-500 dark:text-navy-950 shadow' : 'bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700'}"><i data-lucide="${icon}" class="w-4 h-4"></i> ${label}</button>`;
+
+      let tabBody = '';
+      if (state.adminTab === 'books') {
+        tabBody = `<div class="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-700 overflow-hidden shadow-sm">
+          <div class="p-4 border-b border-slate-200 dark:border-navy-700 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-bold text-sm">Danh mục sách (${state.books.length})</h2>
+            <button id="admin-add-book-btn" class="px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-semibold flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> Thêm sách thủ công</button>
+          </div>
+          <div class="overflow-x-auto"><table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 dark:bg-navy-800 text-slate-600 dark:text-slate-300 uppercase"><tr><th class="px-4 py-3">Tên sách</th><th class="px-4 py-3">Tác giả</th><th class="px-4 py-3">Danh mục</th><th class="px-4 py-3">Nguồn</th><th class="px-4 py-3 text-right">Thao tác</th></tr></thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-navy-800">${state.books.map(b => `
+              <tr><td class="px-4 py-3 font-semibold max-w-[260px] truncate">${escapeHTML(b.title)}</td><td class="px-4 py-3 max-w-[160px] truncate">${escapeHTML(b.author)}</td><td class="px-4 py-3">${escapeHTML(getCategory(b.categoryId).name)}</td><td class="px-4 py-3">${escapeHTML(formatSourceName(b.source))}</td>
+              <td class="px-4 py-3 text-right whitespace-nowrap space-x-1"><button data-action="edit-book" data-id="${escapeHTML(b.id)}" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-navy-700 text-navy-600 dark:text-sky-300"><i data-lucide="edit-3" class="w-4 h-4"></i></button><button data-action="delete-book" data-id="${escapeHTML(b.id)}" class="p-1.5 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td></tr>`).join('')}
+            </tbody></table></div></div>`;
+      } else if (state.adminTab === 'categories') {
+        tabBody = `<div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <form id="admin-add-cat-form" class="bg-white dark:bg-navy-900 p-5 rounded-2xl border border-slate-200 dark:border-navy-700 space-y-3 h-fit">
+            <h2 class="font-bold text-sm">Thêm danh mục mới</h2>
+            <input id="cat-name-input" required placeholder="Tên danh mục..." class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-slate-50 dark:bg-navy-800 text-xs" />
+            <input id="cat-kw-input" placeholder="Từ khóa phân loại (cách nhau dấu phẩy)" class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-navy-600 bg-slate-50 dark:bg-navy-800 text-xs" />
+            <input id="cat-color-input" type="color" value="#1e40af" class="w-16 h-8 rounded cursor-pointer border border-slate-300" />
+            <button type="submit" class="w-full py-2 rounded-xl bg-navy-800 text-white text-xs font-semibold">Thêm danh mục</button>
+          </form>
+          <div class="lg:col-span-2 bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-700 divide-y divide-slate-100 dark:divide-navy-800">
+            ${state.categories.map(cat => `<div class="p-3.5 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><span class="w-4 h-4 rounded-full shrink-0" style="background:${escapeHTML(cat.color || '#163d6b')}"></span><p class="font-semibold text-sm truncate">${escapeHTML(cat.name)}</p></div><div class="flex gap-1"><button data-action="rename-cat" data-id="${escapeHTML(cat.id)}" class="p-1.5 rounded hover:bg-slate-100 dark:hover:bg-navy-800"><i data-lucide="edit-3" class="w-4 h-4"></i></button><button data-action="delete-cat" data-id="${escapeHTML(cat.id)}" class="p-1.5 rounded text-rose-600 hover:bg-rose-100 dark:hover:bg-rose-900/40"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div></div>`).join('')}
+          </div></div>`;
+      } else if (state.adminTab === 'sources') {
+        tabBody = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${state.sources.map(src => `
+          <div class="p-5 rounded-2xl bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 space-y-3">
+            <div class="flex items-start justify-between gap-3"><div><h3 class="font-bold text-base">${escapeHTML(src.name)}</h3><p class="text-xs text-slate-500 mt-0.5">${escapeHTML(src.desc)}</p></div>
+            <button data-action="toggle-source" data-id="${escapeHTML(src.id)}" class="px-3 py-1 rounded-full text-xs font-bold shrink-0 ${src.enabled ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-slate-200 text-slate-600 dark:bg-navy-700'}">${src.enabled ? 'Đang bật' : 'Tạm dừng'}</button></div>
+            <div class="flex justify-between text-xs pt-2 border-t border-slate-100 dark:border-navy-800"><span class="text-slate-500">Cập nhật: <strong>${src.lastSync ? new Date(src.lastSync).toLocaleString('vi-VN') : 'Chưa đồng bộ'}</strong></span><button data-action="quick-harvest-source" data-source="${escapeHTML(src.id)}" class="font-semibold text-navy-600 dark:text-gold-400 hover:underline">Mở & Đồng bộ</button></div>
+          </div>`).join('')}</div>`;
+      } else if (state.adminTab === 'duplicates') {
+        tabBody = dupGroups.length ? `<div class="space-y-4">${dupGroups.map(([key, arr]) => `
+          <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-2">
+            <p class="text-xs font-bold text-amber-800 dark:text-amber-300">Trùng lặp (${escapeHTML(key)})</p>
+            ${arr.map((b, i) => `<div class="flex justify-between gap-2 bg-white dark:bg-navy-900 px-3 py-2 rounded-lg text-xs border border-slate-200 dark:border-navy-700"><span class="truncate"><strong>${escapeHTML(b.title)}</strong> – ${escapeHTML(b.author)}</span>${i === 0 ? '<span class="text-emerald-600 font-semibold">Bản gốc</span>' : `<button data-action="delete-book" data-id="${escapeHTML(b.id)}" class="px-2.5 py-1 rounded bg-rose-600 text-white">Xóa</button>`}</div>`).join('')}
+          </div>`).join('')}</div>` : `<div class="p-8 text-center bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-700"><p class="font-bold">Không phát hiện sách trùng lặp</p></div>`;
+      } else {
+        tabBody = `<div class="bg-white dark:bg-navy-900 p-5 rounded-2xl border border-slate-200 dark:border-navy-700 space-y-2.5">
+          <h2 class="font-bold text-sm mb-2">Phân bổ sách theo danh mục</h2>
+          ${state.categories.map(cat => {
+            const count = state.books.filter(b => b.categoryId === cat.id).length;
+            const pct = Math.round((count / maxCount) * 100);
+            return `<div><div class="flex justify-between text-xs mb-1"><span>${escapeHTML(cat.name)}</span><span class="font-bold">${count}</span></div><div class="w-full h-2.5 bg-slate-100 dark:bg-navy-800 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${count ? Math.max(pct, 4) : 0}%; background:${escapeHTML(cat.color || '#2563eb')}"></div></div></div>`;
+          }).join('')}</div>`;
+      }
+
+      return `
+        <div class="space-y-6 fade-in">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+            <div><h1 class="text-2xl font-bold text-navy-900 dark:text-white">Trang Quản Trị Thư Viện</h1><p class="text-xs sm:text-sm text-slate-500">Quản trị tĩnh (Static-first): xuất JSON để đồng bộ lên repository GitHub Pages.</p></div>
+            <div class="flex flex-wrap gap-2">
+              <button id="export-json-btn" class="px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-semibold flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> Xuất JSON</button>
+              <label class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-navy-600 bg-white dark:bg-navy-900 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"><i data-lucide="upload" class="w-3.5 h-3.5"></i> Nhập JSON<input id="import-json-input" type="file" accept=".json" class="hidden" /></label>
+              <button id="reset-sample-btn" class="px-3.5 py-2 rounded-xl border border-rose-300 text-rose-600 text-xs font-semibold flex items-center gap-1.5"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Khôi phục mẫu</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">${tabBtn('books', 'Sách', 'book-open')}${tabBtn('categories', `Danh mục (${state.categories.length})`, 'layers')}${tabBtn('sources', 'Nguồn API', 'database')}${tabBtn('duplicates', `Trùng lặp (${dupGroups.length})`, 'copy')}${tabBtn('stats', 'Thống kê', 'bar-chart-3')}</div>
+          ${tabBody}
+        </div>
+      `;
+    }
+
+    const Reader = {
+      destroyEpub() {
+        if (state.epubRendition) { state.epubRendition.destroy(); state.epubRendition = null; }
+        if (state.epubBook) { state.epubBook.destroy(); state.epubBook = null; }
+      },
+      open(book) {
+        if (!book) return;
+        this.destroyEpub();
+        if (state.localBlobUrl && book.source !== 'local_file') { URL.revokeObjectURL(state.localBlobUrl); state.localBlobUrl = null; }
+        state.activeBook = book;
+        state.readerSearchTerm = '';
+        state.readerUseArchiveEmbed = Boolean(book.archiveId && book.accessLevel === 'public_domain');
+        document.getElementById('reader-search-input').value = '';
+        document.getElementById('reader-search-input-mobile').value = '';
+        document.getElementById('reader-search-count').textContent = '';
+
+        if (book.source !== 'local_file') {
+          const target = state.books.find(b => b.id === book.id);
+          if (target) { target.views = (Number(target.views) || 0) + 1; saveBooks(); }
+          state.history = [{ bookId: book.id, lastReadAt: new Date().toISOString() }, ...state.history.filter(h => h.bookId !== book.id)].slice(0, 20);
+          saveHistory();
+        }
+
+        const saved = state.readingState[book.id];
+        const chapters = this.getChapters(book);
+        state.activeChapterIdx = (saved && saved.chapterIndex < chapters.length) ? saved.chapterIndex : 0;
+
+        document.getElementById('reader-modal').classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+        this.applyPrefs();
+        this.render();
+        setTimeout(() => { document.getElementById('reader-scroll-container').scrollTop = saved?.scrollTop || 0; }, 40);
+      },
+
+      close() {
+        this.destroyEpub();
+        document.getElementById('reader-modal').classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+        document.getElementById('reader-sidebar').classList.add('-translate-x-full');
+        if (state.localBlobUrl) { URL.revokeObjectURL(state.localBlobUrl); state.localBlobUrl = null; }
+        state.activeBook = null;
+        renderApp();
+      },
+
+      getChapters(book) {
+        return (Array.isArray(book.chapters) && book.chapters.length)
+          ? book.chapters
+          : [{ title: 'Giới thiệu tác phẩm', paragraphs: [book.description || 'Hiện chưa có nội dung trực tuyến.'] }];
+      },
+
+      applyPrefs() {
+        const modal = document.getElementById('reader-modal');
+        const content = document.getElementById('reader-content');
+        modal.classList.remove('reader-sepia', 'bg-white', 'text-slate-800', 'bg-navy-950', 'text-slate-100');
+        if (state.readerPrefs.theme === 'sepia') modal.classList.add('reader-sepia');
+        else if (state.readerPrefs.theme === 'dark') modal.classList.add('bg-navy-950', 'text-slate-100');
+        else modal.classList.add('bg-white', 'text-slate-800');
+        content.style.fontSize = `${state.readerPrefs.fontSize}px`;
+        document.getElementById('reader-font-label').textContent = `${state.readerPrefs.fontSize}px`;
+        Storage.set(STORAGE_KEYS.readerPrefs, state.readerPrefs);
+
+        if (state.epubRendition) {
+          const bg = state.readerPrefs.theme === 'dark' ? '#061527' : (state.readerPrefs.theme === 'sepia' ? '#f6eedc' : '#ffffff');
+          const fg = state.readerPrefs.theme === 'dark' ? '#f1f5f9' : (state.readerPrefs.theme === 'sepia' ? '#3d2e1e' : '#1e293b');
+          state.epubRendition.themes.override('background', bg);
+          state.epubRendition.themes.override('color', fg);
+          state.epubRendition.themes.fontSize(`${state.readerPrefs.fontSize}px`);
+        }
+      },
+
+      highlightText(plain, term) {
+        const safe = escapeHTML(plain);
+        if (!term || term.trim().length < 2) return safe;
+        const escTerm = escapeHTML(term.trim()).replace(/[.*+?^${}()|[\]\]/g, '\$&');
+        return safe.replace(new RegExp(`(${escTerm})`, 'gi'), '<mark class="reader-hit">$1</mark>');
+      },
+
+      render() {
+        const book = state.activeBook;
+        if (!book) return;
+        const chapters = this.getChapters(book);
+        const curIdx = Math.min(state.activeChapterIdx, chapters.length - 1);
+        state.activeChapterIdx = curIdx;
+        const chapter = chapters[curIdx];
+
+        document.getElementById('reader-book-title').textContent = book.title;
+        document.getElementById('reader-book-author').textContent = `${book.author}${book.year ? ' • ' + book.year : ''}`;
+
+        const rs = state.readingState[book.id] || {};
+        document.getElementById('reader-bookmark-btn').innerHTML = `<i data-lucide="bookmark" class="w-4 h-4 ${rs.bookmarked ? 'fill-current text-gold-500' : ''}"></i>`;
+        const dlBtn = document.getElementById('reader-download-btn');
+        if (book.allowDownload === true && !book.isPdfBlob && !book.isHtmlBlob && !book.isEpubBlob) dlBtn.classList.remove('hidden');
+        else dlBtn.classList.add('hidden');
+
+        const sidebar = document.getElementById('reader-sidebar-content');
+        document.getElementById('rtab-toc').className = `flex-1 py-2.5 border-b-2 ${state.readerSidebarTab === 'toc' ? 'border-gold-500 text-navy-900 dark:text-gold-400' : 'border-transparent opacity-70'}`;
+        document.getElementById('rtab-info').className = `flex-1 py-2.5 border-b-2 ${state.readerSidebarTab === 'info' ? 'border-gold-500 text-navy-900 dark:text-gold-400' : 'border-transparent opacity-70'}`;
+
+        if (state.readerSidebarTab === 'toc') {
+          if (!book.isEpubBlob) {
+            sidebar.innerHTML = chapters.map((ch, idx) => `<button data-action="reader-jump" data-idx="${idx}" class="w-full text-left px-3 py-2 rounded-lg text-xs transition ${idx === curIdx ? 'bg-navy-800 text-white font-semibold dark:bg-gold-500 dark:text-navy-950' : 'hover:bg-slate-200/70 dark:hover:bg-navy-800'}">${escapeHTML(ch.title)}</button>`).join('');
+          }
+        } else {
+          const cat = getCategory(book.categoryId);
+          const badge = formatAccessBadge(book.accessLevel);
+          const official = safeUrl(book.officialUrl);
+          sidebar.innerHTML = `<div class="space-y-3 text-xs">
+            <span class="inline-block px-2 py-0.5 rounded font-semibold ${badge.cls}">${escapeHTML(badge.label)}</span>
+            <div><strong class="block opacity-70">Tác giả</strong>${escapeHTML(book.author)}</div>
+            <div><strong class="block opacity-70">Danh mục</strong>${escapeHTML(cat.name)}</div>
+            <div><strong class="block opacity-70">Nguồn cung cấp</strong>${escapeHTML(formatSourceName(book.source))}</div>
+            ${book.archiveId ? `<div><strong class="block opacity-70">Mã Internet Archive</strong><span class="font-mono">${escapeHTML(book.archiveId)}</span></div>` : ''}
+            ${book.isbn ? `<div><strong class="block opacity-70">ISBN</strong><span class="font-mono">${escapeHTML(book.isbn)}</span></div>` : ''}
+            <div><strong class="block opacity-70">Ngôn ngữ</strong>${escapeHTML(formatLangLabel(book.language))}</div>
+            <div><strong class="block opacity-70">Giới thiệu</strong><p class="mt-1 leading-relaxed opacity-90">${escapeHTML(book.description || '')}</p></div>
+            ${official ? `<a href="${escapeHTML(official)}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex w-full items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-navy-800 text-white font-semibold hover:bg-navy-700"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> Mở tại nguồn chính thức</a>` : ''}
+          </div>`;
+        }
+
+        const contentEl = document.getElementById('reader-content');
+
+        if (book.isEpubBlob && book.epubBuffer) {
+          contentEl.innerHTML = `
+            <div class="space-y-2 font-sans">
+              <div class="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-indigo-50 dark:bg-navy-900 text-indigo-800 dark:text-sky-300 border border-indigo-100 dark:border-navy-700">
+                <span>Đang đọc EPUB trực tiếp • Dùng nút <strong>Phần trước / Phần tiếp</strong> bên dưới để lật trang</span>
+              </div>
+              <div id="epub-viewer-area" class="w-full h-[72vh] rounded-xl border border-slate-300 dark:border-navy-700 bg-white overflow-hidden"></div>
+            </div>`;
+          if (!state.epubBook && typeof window.ePub !== 'undefined') {
+            state.epubBook = window.ePub(book.epubBuffer);
+            state.epubRendition = state.epubBook.renderTo('epub-viewer-area', { width: '100%', height: '100%', spread: 'none' });
+            state.epubRendition.display();
+            this.applyPrefs();
+            state.epubBook.loaded.navigation.then(nav => {
+              if (!nav?.toc?.length || !state.activeBook?.isEpubBlob || state.readerSidebarTab !== 'toc') return;
+              sidebar.innerHTML = nav.toc.map(item => `<button data-epub-href="${escapeHTML(item.href)}" class="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-slate-200/70 dark:hover:bg-navy-800 transition truncate">${escapeHTML(item.label.trim())}</button>`).join('');
+              sidebar.querySelectorAll('[data-epub-href]').forEach(btn => {
+                btn.addEventListener('click', () => { state.epubRendition?.display(btn.dataset.epubHref); document.getElementById('reader-sidebar').classList.add('-translate-x-full'); });
+              });
+            }).catch(() => {});
+          }
+          document.getElementById('reader-progress-text').textContent = 'Chế độ đọc EPUB';
+          document.getElementById('reader-prev-btn').disabled = false;
+          document.getElementById('reader-next-btn').disabled = false;
+          lucide.createIcons();
+          return;
+        }
+
+        const cleanIaId = String(book.archiveId || '').replace(/[^a-zA-Z0-9._-]/g, '');
+        if (cleanIaId && book.accessLevel === 'public_domain' && state.readerUseArchiveEmbed) {
+          const embedUrl = `https://archive.org/stream/${encodeURIComponent(cleanIaId)}?ui=embed`;
+          const detailUrl = safeUrl(book.officialUrl) || `https://archive.org/details/${encodeURIComponent(cleanIaId)}`;
+          contentEl.innerHTML = `
+            <div class="space-y-3 font-sans">
+              <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-navy-50 dark:bg-navy-900 border border-navy-100 dark:border-navy-700 text-xs">
+                <span class="font-semibold text-navy-900 dark:text-gold-300">Trình đọc nhúng Internet Archive (${escapeHTML(cleanIaId)})</span>
+                <div class="flex items-center gap-2">
+                  <button id="reader-toggle-embed-btn" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-navy-600 hover:bg-slate-200 dark:hover:bg-navy-800 font-medium">Xem ghi chú tóm tắt</button>
+                  <a href="${escapeHTML(detailUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-navy-800 text-white hover:bg-navy-700 font-semibold">Mở trang gốc</a>
+                </div>
+              </div>
+              <iframe src="${escapeHTML(embedUrl)}" class="w-full h-[72vh] rounded-xl border border-slate-300 dark:border-navy-700 bg-slate-900" allow="fullscreen" loading="lazy" title="Trình đọc Internet Archive"></iframe>
+              <p class="text-[11px] opacity-75">Nếu khung nhúng hiển thị trống do chính sách chặn nhúng của từng tài liệu hoặc chế độ riêng tư trình duyệt, hãy dùng nút <strong>Mở trang gốc</strong>.</p>
+            </div>`;
+          document.getElementById('reader-toggle-embed-btn')?.addEventListener('click', () => { state.readerUseArchiveEmbed = false; this.render(); });
+          document.getElementById('reader-search-count').textContent = '';
+          document.getElementById('reader-progress-text').textContent = 'Internet Archive Embed';
+          document.getElementById('reader-prev-btn').disabled = true;
+          document.getElementById('reader-next-btn').disabled = true;
+          lucide.createIcons();
+          return;
+        }
+
+        let hitCount = 0;
+        if (book.isPdfBlob && book.blobUrl) {
+          contentEl.innerHTML = `<div class="space-y-3"><h1 class="text-xl font-bold font-sans">${escapeHTML(book.title)}</h1><iframe src="${book.blobUrl}" class="w-full h-[72vh] rounded-xl border border-slate-300 bg-white" title="Trình xem PDF"></iframe></div>`;
+        } else if (book.isHtmlBlob && book.rawHtml) {
+          contentEl.innerHTML = `<div class="space-y-3"><div class="text-xs font-sans px-3 py-2 rounded-lg bg-amber-50 text-amber-800">Tệp HTML cục bộ hiển thị trong khung cách ly an toàn.</div><iframe sandbox="" srcdoc="${escapeHTML(book.rawHtml)}" class="w-full h-[72vh] rounded-xl border border-slate-300 bg-white" title="Trình xem HTML"></iframe></div>`;
+        } else {
+          const term = state.readerSearchTerm.trim();
+          const paragraphsHtml = (chapter.paragraphs || []).map(p => {
+            if (term.length >= 2) {
+              const m = escapeHTML(p).match(new RegExp(escapeHTML(term).replace(/[.*+?^${}()|[\]\]/g, '\$&'), 'gi'));
+              if (m) hitCount += m.length;
+            }
+            return `<p class="leading-[1.85] text-justify">${this.highlightText(p, term)}</p>`;
+          }).join('');
+          contentEl.innerHTML = `
+            ${cleanIaId && book.accessLevel === 'public_domain' ? `<div class="font-sans mb-3"><button id="reader-enable-embed-btn" class="px-3.5 py-2 rounded-xl bg-navy-800 text-white text-xs font-semibold hover:bg-navy-700 flex items-center gap-1.5"><i data-lucide="book-open" class="w-3.5 h-3.5"></i> Mở lại khung đọc Internet Archive</button></div>` : ''}
+            <header class="pb-4 border-b border-slate-200/70 dark:border-navy-700 space-y-1 font-sans">
+              <p class="text-xs uppercase tracking-wider font-bold text-gold-600 dark:text-gold-400">Phần ${curIdx + 1} / ${chapters.length}</p>
+              <h1 class="text-2xl sm:text-3xl font-bold leading-snug">${this.highlightText(chapter.title, term)}</h1>
+            </header>
+            <div class="space-y-4 pt-2">${paragraphsHtml}</div>`;
+          document.getElementById('reader-enable-embed-btn')?.addEventListener('click', () => { state.readerUseArchiveEmbed = true; this.render(); });
+        }
+
+        document.getElementById('reader-search-count').textContent = state.readerSearchTerm.trim().length >= 2 ? `${hitCount}` : '';
+        document.getElementById('reader-progress-text').textContent = `Phần ${curIdx + 1} / ${chapters.length}`;
+        document.getElementById('reader-prev-btn').disabled = curIdx <= 0;
+        document.getElementById('reader-next-btn').disabled = curIdx >= chapters.length - 1;
+        lucide.createIcons();
+      },
+
+      savePosition(scrollTop) {
+        const book = state.activeBook;
+        if (!book || book.source === 'local_file') return;
+        const prev = state.readingState[book.id] || {};
+        state.readingState[book.id] = { ...prev, chapterIndex: state.activeChapterIdx, scrollTop: Math.max(0, Math.round(scrollTop)), updatedAt: new Date().toISOString() };
+        saveReadingState();
+      },
+
+      downloadCurrentBook() {
+        const book = state.activeBook;
+        if (!book || !book.allowDownload) return;
+        const text = [book.title, `Tác giả: ${book.author}`, '', ...this.getChapters(book).flatMap(ch => [`## ${ch.title}`, '', ...(ch.paragraphs || []), ''])].join('
+');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+        a.download = `${normalizeText(book.title).replace(/\s+/g, '-') || 'book'}.txt`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        showToast('Đã tải xuống bản văn bản mở.', 'success');
+      }
+    };
+
+    function handleLocalFile(file) {
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (ext === 'epub') {
+        if (typeof window.ePub === 'undefined') return showToast('Chưa tải được thư viện ePub.js. Vui lòng kiểm tra kết nối mạng.', 'error');
+        const reader = new FileReader();
+        reader.onload = () => Reader.open({
+          id: `local-epub-${Date.now()}`, title: file.name.replace(/\.epub$/i, ''), author: 'Tệp EPUB trên máy tính',
+          categoryId: 'chuyen-khao', source: 'local_file', accessLevel: 'local', allowDownload: false,
+          isEpubBlob: true, epubBuffer: reader.result, description: 'Tệp EPUB cục bộ giải nén trực tiếp trên trình duyệt.',
+          chapters: [{ title: file.name, paragraphs: [] }]
+        });
+        reader.readAsArrayBuffer(file);
+        return;
+      }
+      if (ext === 'pdf') {
+        if (state.localBlobUrl) URL.revokeObjectURL(state.localBlobUrl);
+        state.localBlobUrl = URL.createObjectURL(file);
+        Reader.open({
+          id: `local-pdf-${Date.now()}`, title: file.name, author: 'Tệp PDF trên máy tính',
+          categoryId: 'chuyen-khao', source: 'local_file', accessLevel: 'local', allowDownload: false,
+          isPdfBlob: true, blobUrl: state.localBlobUrl, description: 'Tệp PDF mở cục bộ.',
+          chapters: [{ title: file.name, paragraphs: [] }]
+        });
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || '');
+        if (ext === 'html' || ext === 'htm') {
+          Reader.open({
+            id: `local-html-${Date.now()}`, title: file.name, author: 'Tệp HTML trên máy tính',
+            categoryId: 'chuyen-khao', source: 'local_file', accessLevel: 'local', allowDownload: false,
+            isHtmlBlob: true, rawHtml: text, description: 'Tệp HTML hiển thị an toàn trong sandbox.',
+            chapters: [{ title: file.name, paragraphs: [] }]
+          });
+        } else {
+          const blocks = text.split(/?
+\s*?
+/).map(x => x.trim()).filter(Boolean);
+          const chapters = [];
+          for (let i = 0; i < blocks.length; i += 8) chapters.push({ title: `Phần ${Math.floor(i / 8) + 1}`, paragraphs: blocks.slice(i, i + 8) });
+          Reader.open({
+            id: `local-txt-${Date.now()}`, title: file.name.replace(/\.txt$/i, ''), author: 'Tệp TXT trên máy tính',
+            categoryId: 'chuyen-khao', source: 'local_file', accessLevel: 'local', allowDownload: false,
+            description: 'Tài liệu TXT cục bộ.', chapters: chapters.length ? chapters : [{ title: 'Nội dung', paragraphs: ['Tệp trống.'] }]
+          });
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function openBookForm(book = null) {
+      document.getElementById('bf-category').innerHTML = state.categories.map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join('');
+      document.getElementById('book-form-title').textContent = book ? 'Chỉnh sửa thông tin sách' : 'Thêm sách thủ công';
+      document.getElementById('bf-id').value = book?.id || '';
+      document.getElementById('bf-title').value = book?.title || '';
+      document.getElementById('bf-author').value = book?.author || '';
+      document.getElementById('bf-category').value = book?.categoryId || state.categories[0]?.id || '';
+      document.getElementById('bf-year').value = book?.year || '';
+      document.getElementById('bf-publisher').value = book?.publisher || '';
+      document.getElementById('bf-isbn').value = book?.isbn || '';
+      document.getElementById('bf-archive-id').value = book?.archiveId || '';
+      document.getElementById('bf-language').value = book?.language || 'vi';
+      document.getElementById('bf-access').value = book?.accessLevel || 'metadata';
+      document.getElementById('bf-cover').value = book?.coverUrl || '';
+      document.getElementById('bf-url').value = book?.officialUrl || '';
+      document.getElementById('bf-desc').value = book?.description || '';
+      document.getElementById('bf-featured').checked = !!book?.featured;
+      document.getElementById('bf-download').checked = !!book?.allowDownload;
+      document.getElementById('bf-content').value = book?.chapters ? book.chapters.map(c => [c.title, ...(c.paragraphs || [])].join('
+')).join('
+---
+') : '';
+      document.getElementById('book-form-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    const closeBookForm = () => document.getElementById('book-form-modal').classList.add('hidden');
+
+    function updateNavStyles() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === state.view;
+        btn.className = `nav-btn px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 transition ${active ? 'bg-navy-800 text-white dark:bg-gold-500 dark:text-navy-950 shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-navy-800'}`;
+      });
+    }
+    function updateFavBadge() {
+      const badge = document.getElementById('fav-badge');
+      badge.textContent = state.favorites.length;
+      badge.classList.toggle('hidden', state.favorites.length === 0);
+    }
+
+    function renderApp() {
+      const main = document.getElementById('app-main');
+      updateNavStyles(); updateFavBadge();
+      if (state.view === 'home') main.innerHTML = renderHome();
+      else if (state.view === 'explore') main.innerHTML = renderExplore();
+      else if (state.view === 'harvest') main.innerHTML = renderHarvest();
+      else if (state.view === 'favorites') main.innerHTML = renderFavorites();
+      else if (state.view === 'admin') main.innerHTML = renderAdmin();
+      bindDynamicEvents();
+      lucide.createIcons();
+    }
+
+    function navigate(view) { state.view = view; document.getElementById('mobile-menu').classList.add('hidden'); window.scrollTo({ top: 0, behavior: 'smooth' }); renderApp(); }
+
+    async function runHarvest(sourceId, query) {
+      state.harvest = { source: sourceId, query, loading: true, error: '', results: [] };
+      state.view = 'harvest'; renderApp();
+      try {
+        state.harvest.results = await ApiService.search(sourceId, query);
+        showToast(state.harvest.results.length ? `Đã tải ${state.harvest.results.length} bản ghi.` : 'Không có kết quả.', state.harvest.results.length ? 'success' : 'warning');
+      } catch (err) {
+        state.harvest.error = err.name === 'AbortError' ? 'Hết thời gian chờ API.' : (err.message || 'Lỗi mạng.');
+        showToast('Không thể kết nối nguồn API.', 'error');
+      } finally { state.harvest.loading = false; renderApp(); }
+    }
+
+    function bindDynamicEvents() {
+      const fq = document.getElementById('filter-q');
+      if (fq) fq.addEventListener('input', e => {
+        state.filters.q = e.target.value;
+        const books = getFilteredBooks();
+        const grid = document.getElementById('explore-grid');
+        const cnt = document.querySelector('#app-main p strong');
+        if (cnt) cnt.textContent = books.length;
+        if (grid) { grid.innerHTML = books.map(b => renderBookCard(b)).join(''); lucide.createIcons(); }
+      });
+      [['filter-category','categoryId'],['filter-lang','language'],['filter-year','yearRange'],['filter-source','source'],['filter-sort','sort']].forEach(([id, k]) => {
+        document.getElementById(id)?.addEventListener('change', e => { state.filters[k] = e.target.value; renderApp(); });
+      });
+      document.getElementById('reset-filters-btn')?.addEventListener('click', () => { state.filters = { q: '', categoryId: 'all', language: 'all', source: 'all', yearRange: 'all', sort: 'popular' }; renderApp(); });
+      document.getElementById('harvest-form')?.addEventListener('submit', e => { e.preventDefault(); const q = document.getElementById('harvest-query').value.trim(); if (q) runHarvest(document.getElementById('harvest-source').value, q); });
+      document.getElementById('import-all-harvest-btn')?.addEventListener('click', () => {
+        let added = 0;
+        for (const item of state.harvest.results) { if (!Classifier.isDuplicate(item)) { state.books.unshift(item); added++; } }
+        saveBooks(); showToast(added ? `Đã thêm ${added} đầu sách mới.` : 'Tất cả đều đã có.', added ? 'success' : 'info'); renderApp();
+      });
+      document.getElementById('clear-history-btn')?.addEventListener('click', () => { state.history = []; saveHistory(); renderApp(); });
+      document.querySelectorAll('[data-admin-tab]').forEach(btn => btn.addEventListener('click', () => { state.adminTab = btn.dataset.adminTab; renderApp(); }));
+      document.getElementById('admin-add-book-btn')?.addEventListener('click', () => openBookForm(null));
+      document.getElementById('admin-add-cat-form')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('cat-name-input').value.trim();
+        const id = normalizeText(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `cat-${Date.now()}`;
+        if (state.categories.some(c => c.id === id)) return showToast('Danh mục đã tồn tại.', 'warning');
+        const keywords = document.getElementById('cat-kw-input').value.split(',').map(x => x.trim()).filter(Boolean);
+        state.categories.push({ id, name, color: document.getElementById('cat-color-input').value || '#1e40af', icon: 'book-open', keywords: keywords.length ? keywords : [name] });
+        saveCategories(); renderApp();
+      });
+      document.getElementById('export-json-btn')?.addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), categories: state.categories, sources: state.sources, books: state.books }, null, 2)], { type: 'application/json' }));
+        a.download = 'digital-library-catalog.json'; a.click();
+      });
+      document.getElementById('import-json-input')?.addEventListener('change', e => {
+        const file = e.target.files?.[0]; if (!file) return;
+        const fr = new FileReader();
+        fr.onload = () => {
+          try {
+            const data = JSON.parse(String(fr.result));
+            if (!Array.isArray(data.books)) throw new Error('Thiếu mảng books.');
+            state.books = data.books;
+            if (Array.isArray(data.categories) && data.categories.length) state.categories = data.categories;
+            if (Array.isArray(data.sources) && data.sources.length) state.sources = data.sources;
+            saveBooks(); saveCategories(); saveSources(); showToast('Đã nhập JSON thành công.', 'success'); renderApp();
+          } catch (err) { showToast(`JSON không hợp lệ: ${err.message}`, 'error'); }
+        };
+        fr.readAsText(file, 'utf-8');
+      });
+      document.getElementById('reset-sample-btn')?.addEventListener('click', () => {
+        if (!confirm('Khôi phục toàn bộ dữ liệu về mặc định?')) return;
+        state.books = JSON.parse(JSON.stringify(SAMPLE_BOOKS)); state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)); state.sources = JSON.parse(JSON.stringify(DEFAULT_SOURCES));
+        saveBooks(); saveCategories(); saveSources(); renderApp();
+      });
+    }
+
+    document.addEventListener('click', e => {
+      const navEl = e.target.closest('[data-nav]'); if (navEl) return navigate(navEl.dataset.nav);
+      const actEl = e.target.closest('[data-action]'); if (!actEl) return;
+      const { action, id } = actEl.dataset;
+      if (action === 'toggle-fav') {
+        const i = state.favorites.indexOf(id);
+        if (i >= 0) state.favorites.splice(i, 1); else state.favorites.push(id);
+        saveFavorites(); renderApp();
+      } else if (action === 'read-book') Reader.open(state.books.find(b => b.id === id));
+      else if (action === 'jump-filter') { state.filters = { q: '', categoryId: 'all', language: 'all', source: 'all', yearRange: 'all', sort: 'popular', ...JSON.parse(actEl.dataset.filter || '{}') }; navigate('explore'); }
+      else if (action === 'quick-harvest') runHarvest(state.harvest.source || 'openlibrary', actEl.dataset.query || 'science');
+      else if (action === 'quick-harvest-source') { state.harvest.source = actEl.dataset.source; navigate('harvest'); }
+      else if (action === 'import-single') { const item = state.harvest.results[Number(actEl.dataset.idx)]; if (item && !Classifier.isDuplicate(item)) { state.books.unshift(item); saveBooks(); showToast(`Đã thêm "${item.title}".`, 'success'); renderApp(); } }
+      else if (action === 'edit-book') openBookForm(state.books.find(b => b.id === id));
+      else if (action === 'delete-book') { if (confirm('Xóa sách này?')) { state.books = state.books.filter(b => b.id !== id); state.favorites = state.favorites.filter(f => f !== id); saveBooks(); saveFavorites(); renderApp(); } }
+      else if (action === 'rename-cat') { const cat = state.categories.find(c => c.id === id); const n = cat && prompt('Tên mới:', cat.name); if (n && n.trim()) { cat.name = n.trim(); saveCategories(); renderApp(); } }
+      else if (action === 'delete-cat') { if (state.categories.length > 1 && !state.books.some(b => b.categoryId === id) && confirm('Xóa danh mục trống?')) { state.categories = state.categories.filter(c => c.id !== id); saveCategories(); renderApp(); } else showToast('Chỉ xóa được danh mục trống.', 'warning'); }
+      else if (action === 'toggle-source') { const s = state.sources.find(x => x.id === id); if (s) { s.enabled = !s.enabled; saveSources(); renderApp(); } }
+      else if (action === 'reader-jump') { state.activeChapterIdx = Number(actEl.dataset.idx) || 0; document.getElementById('reader-scroll-container').scrollTop = 0; document.getElementById('reader-sidebar').classList.add('-translate-x-full'); Reader.savePosition(0); Reader.render(); }
+    });
+
+    document.getElementById('logo-btn').addEventListener('click', () => navigate('home'));
+    document.getElementById('theme-toggle').addEventListener('click', () => { const d = document.documentElement.classList.toggle('dark'); localStorage.setItem(STORAGE_KEYS.theme, d ? 'dark' : 'light'); });
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => document.getElementById('mobile-menu').classList.toggle('hidden'));
+    document.getElementById('header-search-form').addEventListener('submit', e => { e.preventDefault(); state.filters.q = document.getElementById('header-search-input').value; navigate('explore'); });
+    document.getElementById('mobile-search-form').addEventListener('submit', e => { e.preventDefault(); state.filters.q = document.getElementById('mobile-search-input').value; navigate('explore'); });
+    document.getElementById('local-file-input').addEventListener('change', e => { handleLocalFile(e.target.files?.[0]); e.target.value = ''; });
+    document.getElementById('local-file-input-mobile').addEventListener('change', e => { handleLocalFile(e.target.files?.[0]); e.target.value = ''; });
+
+    document.getElementById('reader-close-btn').addEventListener('click', () => Reader.close());
+    document.getElementById('reader-toc-toggle').addEventListener('click', () => { const sb = document.getElementById('reader-sidebar'); if (window.innerWidth < 768) sb.classList.toggle('-translate-x-full'); else sb.classList.toggle('hidden'); });
+    document.getElementById('rtab-toc').addEventListener('click', () => { state.readerSidebarTab = 'toc'; Reader.render(); });
+    document.getElementById('rtab-info').addEventListener('click', () => { state.readerSidebarTab = 'info'; Reader.render(); });
+    document.getElementById('reader-font-inc').addEventListener('click', () => { state.readerPrefs.fontSize = Math.min(28, state.readerPrefs.fontSize + 2); Reader.applyPrefs(); });
+    document.getElementById('reader-font-dec').addEventListener('click', () => { state.readerPrefs.fontSize = Math.max(13, state.readerPrefs.fontSize - 2); Reader.applyPrefs(); });
+    document.querySelectorAll('.rtheme-btn').forEach(btn => btn.addEventListener('click', () => { state.readerPrefs.theme = btn.dataset.rtheme; Reader.applyPrefs(); }));
+    document.getElementById('reader-bookmark-btn').addEventListener('click', () => {
+      const book = state.activeBook; if (!book || book.source === 'local_file') return;
+      const prev = state.readingState[book.id] || {};
+      state.readingState[book.id] = { ...prev, chapterIndex: state.activeChapterIdx, bookmarked: !prev.bookmarked, updatedAt: new Date().toISOString() };
+      saveReadingState(); Reader.render();
+    });
+    document.getElementById('reader-download-btn').addEventListener('click', () => Reader.downloadCurrentBook());
+    document.getElementById('reader-prev-btn').addEventListener('click', () => {
+      if (state.epubRendition) return state.epubRendition.prev();
+      if (state.activeChapterIdx > 0) { state.activeChapterIdx--; document.getElementById('reader-scroll-container').scrollTop = 0; Reader.savePosition(0); Reader.render(); }
+    });
+    document.getElementById('reader-next-btn').addEventListener('click', () => {
+      if (state.epubRendition) return state.epubRendition.next();
+      if (state.activeChapterIdx < Reader.getChapters(state.activeBook).length - 1) { state.activeChapterIdx++; document.getElementById('reader-scroll-container').scrollTop = 0; Reader.savePosition(0); Reader.render(); }
+    });
+    document.getElementById('reader-search-input').addEventListener('input', e => { state.readerSearchTerm = e.target.value; Reader.render(); });
+    document.getElementById('reader-search-input-mobile').addEventListener('input', e => { state.readerSearchTerm = e.target.value; Reader.render(); });
+    let scrollTimer;
+    document.getElementById('reader-scroll-container').addEventListener('scroll', e => { clearTimeout(scrollTimer); const top = e.target.scrollTop; scrollTimer = setTimeout(() => Reader.savePosition(top), 250); });
+
+    document.getElementById('book-form-close').addEventListener('click', closeBookForm);
+    document.getElementById('book-form-cancel').addEventListener('click', closeBookForm);
+    document.getElementById('book-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('bf-id').value;
+      const rawContent = document.getElementById('bf-content').value.trim();
+      const chapters = rawContent
+        ? rawContent.split(/
+---
+/).map((sec, i) => { const l = sec.split(/?
+/).map(x => x.trim()).filter(Boolean); return { title: l[0] || `Phần ${i + 1}`, paragraphs: l.slice(1).length ? l.slice(1) : [l[0] || ''] }; })
+        : [{ title: 'Giới thiệu', paragraphs: [document.getElementById('bf-desc').value.trim() || 'Hồ sơ nhập thủ công.'] }];
+      const record = {
+        id: id || `manual-${Date.now()}`, title: document.getElementById('bf-title').value.trim(),
+        author: document.getElementById('bf-author').value.trim(), categoryId: document.getElementById('bf-category').value,
+        year: Number(document.getElementById('bf-year').value) || null, publisher: document.getElementById('bf-publisher').value.trim(),
+        isbn: document.getElementById('bf-isbn').value.trim(), archiveId: document.getElementById('bf-archive-id').value.trim(),
+        language: document.getElementById('bf-language').value, accessLevel: document.getElementById('bf-access').value,
+        coverUrl: safeUrl(document.getElementById('bf-cover').value.trim()), officialUrl: safeUrl(document.getElementById('bf-url').value.trim()),
+        description: document.getElementById('bf-desc').value.trim(), featured: document.getElementById('bf-featured').checked,
+        allowDownload: document.getElementById('bf-download').checked, source: id ? (state.books.find(b => b.id === id)?.source || 'manual') : 'manual',
+        sourceId: id || `manual-${Date.now()}`, views: id ? (state.books.find(b => b.id === id)?.views || 0) : 0, chapters,
+        addedAt: id ? (state.books.find(b => b.id === id)?.addedAt || new Date().toISOString()) : new Date().toISOString()
+      };
+      if (id) { const idx = state.books.findIndex(b => b.id === id); if (idx >= 0) state.books[idx] = record; }
+      else state.books.unshift(record);
+      saveBooks(); closeBookForm(); renderApp();
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (!document.getElementById('book-form-modal').classList.contains('hidden')) closeBookForm();
+        else if (!document.getElementById('reader-modal').classList.contains('hidden')) Reader.close();
+      }
+    });
+
+    async function syncFromRepoCatalog() {
+      try {
+        const res = await fetch('./data/catalog.json', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!Array.isArray(data.books)) return;
+        let added = 0;
+        for (const book of data.books) { if (!Classifier.isDuplicate(book, state.books)) { state.books.push(book); added++; } }
+        if (added > 0) { saveBooks(); renderApp(); }
+      } catch { /* Bỏ qua khi mở file:// cục bộ */ }
+    }
+
+    renderApp();
+    syncFromRepoCatalog();
+  })();
+  </script>
+</body>
+</html>
